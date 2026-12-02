@@ -130,6 +130,25 @@ def registrar_consumo(respuesta):
         },
     )
 
+def invocar_modelo(prompt: str, modelo):
+    """Envía el prompt al modelo y conserva su respuesta original.
+
+    La respuesta incluye los metadatos necesarios para registrar
+    el consumo de tokens y calcular los costos.
+    """
+    return modelo.invoke(prompt)
+
+
+def extraer_texto_respuesta(respuesta_modelo) -> str:
+    """Extrae únicamente los bloques textuales del modelo."""
+    textos = [
+        bloque["text"]
+        for bloque in respuesta_modelo.content_blocks
+        if bloque.get("type") == "text"
+    ]
+
+    return "\n".join(textos)
+
 def ejecutar_rag_medido(pregunta, k=5):
     """Ejecuta una consulta RAG con métricas y trazabilidad.
 
@@ -285,7 +304,7 @@ def ejecutar_rag_medido(pregunta, k=5):
         modelo = ChatGoogleGenerativeAI(model=MODELO_GENERACION)
 
         with medir(tiempos, "generacion"):
-            respuesta_modelo = modelo.invoke(prompt)
+            respuesta_modelo = invocar_modelo(prompt, modelo)
 
         registrar_consumo(respuesta_modelo)
 
@@ -294,13 +313,7 @@ def ejecutar_rag_medido(pregunta, k=5):
         # conteo de tokens, costos y validación de citas.
         tiempos["total_rag"] = time.perf_counter() - inicio_total
 
-        textos = [
-            bloque["text"]
-            for bloque in respuesta_modelo.content_blocks
-            if bloque.get("type") == "text"
-        ]
-
-        respuesta = "\n".join(textos)
+        respuesta = extraer_texto_respuesta(respuesta_modelo)
 
         consumo = extraer_consumo(respuesta_modelo)
         modelo_real = respuesta_modelo.response_metadata.get("model_name")

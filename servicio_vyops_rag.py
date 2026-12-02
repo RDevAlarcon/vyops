@@ -68,6 +68,7 @@ class CapturadorAuditoria(logging.Handler):
 
 
 @contextmanager
+
 def capturar_auditoria():
     """Captura temporalmente los eventos de auditoría del servicio.
 
@@ -140,6 +141,27 @@ def verificar_indice():
         "ids_unicos": len(ids) == len(set(ids)),
     }
 
+def empaquetar_respuesta(resultado: dict) -> dict:
+    """Prepara la respuesta documental y sus fuentes públicas.
+
+    Elimina fuentes duplicadas, conserva el orden alfabético
+    y evita entregar fuentes cuando existe abstención segura.
+    """
+
+    if resultado["estado"] == "respuesta_generada":
+        if not resultado["validacion_citas"]["numeracion_valida"]:
+            raise RuntimeError("La respuesta contiene citas inválidas.")
+
+        fuentes = sorted(set(resultado["fuentes"]))
+    else:
+        fuentes = []
+
+    return {
+        "trace_id": resultado["trace_id"],
+        "respuesta": resultado["respuesta"],
+        "fuentes": fuentes,
+        "estado": resultado["estado"],
+    }
 
 def ejecutar_consulta(pregunta, k=5):
     """Ejecuta una consulta RAG y prepara su resultado público.
@@ -191,18 +213,10 @@ def ejecutar_consulta(pregunta, k=5):
         if evento["trace_id"] == resultado["trace_id"]
     ]
 
-    if resultado["estado"] == "respuesta_generada":
-        if not resultado["validacion_citas"]["numeracion_valida"]:
-            raise RuntimeError("La respuesta contiene citas inválidas.")
-        fuentes = sorted(set(resultado["fuentes"]))
-    else:
-        fuentes = []
+    respuesta_publica = empaquetar_respuesta(resultado)
 
     return {
-        "trace_id": resultado["trace_id"],
-        "respuesta": resultado["respuesta"],
-        "fuentes": fuentes,
-        "estado": resultado["estado"],
+        **respuesta_publica,
         "indice": indice,
         "auditoria": auditoria,
         "validacion_citas": resultado["validacion_citas"],
