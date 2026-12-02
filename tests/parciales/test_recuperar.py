@@ -69,38 +69,41 @@ def test_recuperacion_sin_coincidencias(buscador):
     assert resultado == []
 
 
-def test_respeta_limite_recuperacion(buscador, documentos):
-    """REC-03: transmite el límite solicitado al buscador."""
+@pytest.mark.parametrize("limite", [1, 2, 3])
+def test_respeta_limite_recuperacion(buscador, documentos, limite):
+    """REC-03: transmite distintos límites solicitados al buscador."""
 
-    buscador.return_value = documentos[:1]
+    buscador.return_value = documentos[:limite]
 
     pregunta = "¿Cuál es el horario municipal?"
 
-    resultado = recuperar_documentos(pregunta, k=1)
+    resultado = recuperar_documentos(pregunta, k=limite)
 
-    buscador.assert_called_once_with(pregunta, k=1)
+    buscador.assert_called_once_with(pregunta, k=limite)
 
-    assert len(resultado) == 1
+    assert resultado == documentos[:limite]
 
 
 def test_contrato_documentos_recuperados(buscador, documentos):
-    """REC-04: verifica la estructura de los fragmentos."""
+    """REC-04: verifica el contrato con y sin coincidencias."""
 
-    buscador.return_value = documentos
+    for fragmentos in (documentos, documentos[:1], []):
+        buscador.return_value = fragmentos
 
-    resultado = recuperar_documentos(
-        "¿Cuál es el horario de atención?"
-    )
+        resultado = recuperar_documentos(
+            "Consulta documental municipal"
+        )
 
-    assert isinstance(resultado, list)
-    assert resultado
+        assert isinstance(resultado, list)
 
-    for documento in resultado:
-        assert isinstance(documento, Document)
+        for documento in resultado:
+            assert isinstance(documento, Document)
 
-        assert isinstance(documento.page_content, str)
-        assert documento.page_content.strip()
+            assert isinstance(documento.page_content, str)
+            assert documento.page_content.strip()
 
-        assert "fuente" in documento.metadata
-        assert isinstance(documento.metadata["fuente"], str)
-        assert documento.metadata["fuente"].strip()
+            assert isinstance(documento.metadata, dict)
+            assert "fuente" in documento.metadata
+
+            assert isinstance(documento.metadata["fuente"], str)
+            assert documento.metadata["fuente"].strip()

@@ -71,23 +71,36 @@ def test_abstencion_sin_fuentes(resultado_rag):
 
 
 def test_contrato_empaquetado(resultado_rag):
-    """EMP-04: comprueba los campos y tipos de salida."""
+    """EMP-04: verifica campos y tipos en ambas variantes."""
 
-    resultado = empaquetar_respuesta(resultado_rag)
+    for estado in ("respuesta_generada", "abstencion_segura"):
+        entrada = {
+            **resultado_rag,
+            "estado": estado,
+        }
 
-    assert set(resultado) == {
-        "trace_id",
-        "respuesta",
-        "fuentes",
-        "estado",
-    }
+        resultado = empaquetar_respuesta(entrada)
 
-    assert isinstance(resultado["trace_id"], str)
-    assert isinstance(resultado["respuesta"], str)
-    assert isinstance(resultado["estado"], str)
-    assert isinstance(resultado["fuentes"], list)
+        assert isinstance(resultado, dict)
 
-    assert all(
-        isinstance(fuente, str)
-        for fuente in resultado["fuentes"]
-    )
+        assert set(resultado) == {
+            "trace_id",
+            "respuesta",
+            "fuentes",
+            "estado",
+        }
+
+        assert isinstance(resultado["trace_id"], str)
+        assert isinstance(resultado["respuesta"], str)
+        assert isinstance(resultado["estado"], str)
+        assert isinstance(resultado["fuentes"], list)
+
+        assert all(
+            isinstance(fuente, str)
+            for fuente in resultado["fuentes"]
+        )
+
+        assert resultado["estado"] == estado
+
+        if estado == "abstencion_segura":
+            assert resultado["fuentes"] == []

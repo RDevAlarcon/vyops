@@ -72,3 +72,22 @@ def test_prompt_sin_documentos():
     assert pregunta in prompt
     assert "ABSTENCION_SIN_EVIDENCIA" in prompt
     assert "<documentos>\n\n</documentos>" in prompt
+
+def test_contrato_prompt(documentos):
+    """PROM-05: verifica la estructura del prompt en sus variantes."""
+
+    for fragmentos in (documentos, documentos[:1], []):
+        prompt = construir_prompt(
+            "Consulta documental municipal",
+            fragmentos,
+        )
+
+        assert isinstance(prompt, str)
+        assert prompt.strip()
+
+        assert prompt.count("<documentos>") == 1
+        assert prompt.count("</documentos>") == 1
+
+        assert prompt.index("<documentos>") < prompt.index(
+            "</documentos>"
+        )

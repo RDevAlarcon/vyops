@@ -80,3 +80,37 @@ def test_conserva_marcador_abstencion():
 
     assert isinstance(resultado, str)
     assert resultado == "ABSTENCION_SIN_EVIDENCIA"
+
+def test_contrato_respuesta_modelo():
+    """MOD-04: verifica el contrato textual de la respuesta."""
+
+    casos = [
+        (
+            [{"type": "text", "text": "Respuesta municipal."}],
+            "Respuesta municipal.",
+        ),
+        (
+            [
+                {"type": "text", "text": "Primer fragmento."},
+                {"type": "text", "text": "Segundo fragmento."},
+            ],
+            "Primer fragmento.\nSegundo fragmento.",
+        ),
+        (
+            [{"type": "reasoning", "reasoning": "Contenido interno."}],
+            "",
+        ),
+        (
+            [],
+            "",
+        ),
+    ]
+
+    for bloques, esperado in casos:
+        respuesta = MagicMock()
+        respuesta.content_blocks = bloques
+
+        resultado = extraer_texto_respuesta(respuesta)
+
+        assert isinstance(resultado, str)
+        assert resultado == esperado

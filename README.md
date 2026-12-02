@@ -4014,6 +4014,270 @@ y requirió adaptaciones temporales del entorno.
 Las evidencias, adaptaciones y limitaciones se encuentran
 documentadas en [Verificación cruzada del despliegue](docs/verificacion_cruzada.md).
 
+## Unidad 3.4 — Bloque 39: Pruebas parciales y diagnóstico de componentes
+
+**Fecha de implementación:** 2 de diciembre de 2026.
+
+**Estado técnico:** Validado localmente.
+
+### Objetivo
+
+Fortalecer la confiabilidad de VyOps mediante pruebas
+aisladas de sus componentes, validación de contratos,
+diagnóstico de errores e introducción controlada de defectos.
+
+La implementación conserva la arquitectura existente
+y no incorpora nuevas funcionalidades de negocio.
+
+### Parte 1 — Pruebas parciales de la cadena RAG
+
+Se implementaron pruebas independientes para comprobar
+el comportamiento de los componentes de recuperación,
+construcción del prompt, generación y empaquetado.
+
+También se incorporaron pruebas de integración entre
+los componentes de la cadena documental.
+
+Las dependencias externas se sustituyen mediante dobles
+de prueba, permitiendo obtener resultados reproducibles
+sin consumir servicios externos.
+
+### Parte 2 — Diagnóstico y contratos entre componentes
+
+Se implementó el archivo `diagnostico.py` para identificar
+la etapa en la que se produce un fallo dentro de la
+cadena documental.
+
+El diagnóstico contempla siete etapas:
+
+1. Recuperación documental.
+2. Filtrado de seguridad.
+3. Construcción del prompt.
+4. Invocación del modelo.
+5. Extracción de la respuesta.
+6. Validación de citas.
+7. Empaquetado de la respuesta.
+
+Se incorporaron contratos internos mediante Pydantic
+en `servicio/contratos.py`.
+
+Los contratos permiten verificar:
+
+- Tipo de los documentos recuperados.
+- Contenido documental no vacío.
+- Existencia de metadatos de procedencia.
+- Tipo de la respuesta textual del modelo.
+- Identificación del componente que incumple su contrato.
+
+Los incumplimientos generan una excepción controlada
+`ContratoIncumplido`.
+
+La capa HTTP conserva una respuesta de error genérica,
+mientras que los registros internos identifican el
+componente afectado sin incluir el contenido documental
+ni los valores rechazados por el contrato.
+
+#### Validación del diagnóstico
+
+| Comprobación | Resultado |
+|---|---|
+| Etapas del diagnóstico | 7/7 PASS |
+| Pruebas de contratos | 5/5 PASS |
+| Detección de contrato incumplido | PASS |
+| Respuesta HTTP 500 controlada | PASS |
+| Identificación del componente afectado | PASS |
+| Recuperación posterior del servicio | PASS |
+| Validación mediante Docker | PASS |
+
+La reproducción controlada del fallo permitió identificar
+un incumplimiento del contrato de recuperación documental.
+
+Después de restaurar el comportamiento original,
+la API y la interfaz recuperaron su funcionamiento.
+
+Consultar [Registro de diagnósticos](docs/diagnosticos.md).
+
+### Parte 3 — Pruebas parciales de cada componente
+
+Se documentó un plan de pruebas que identifica las
+entradas, salidas, dobles de prueba, archivos y defectos
+evaluados para cada componente.
+
+#### Componentes evaluados
+
+| Componente | Archivo de pruebas | Casos aprobados |
+|---|---|---:|
+| Recuperación documental | tests/parciales/test_recuperar.py | 6 |
+| Construcción del prompt | tests/parciales/test_prompt.py | 5 |
+| Extracción de respuesta | tests/parciales/test_modelo.py | 4 |
+| Empaquetado | tests/parciales/test_empaquetar.py | 4 |
+| Configuración | tests/parciales/test_config.py | 7 |
+| Lógica del servicio | tests/parciales/test_logica.py | 3 |
+| Total | | 29 |
+
+Cada componente dispone de al menos tres funciones
+de prueba y una prueba específica de contrato.
+
+Las pruebas de cadena y contratos complementan
+los 29 casos anteriores con ocho pruebas adicionales,
+alcanzando un total de 37 pruebas parciales.
+
+### Introducción controlada de defectos
+
+El archivo `verificar_defectos.py` permite introducir
+modificaciones deliberadas en una copia temporal del
+proyecto y comprobar si las pruebas detectan el defecto.
+
+Los archivos originales permanecen intactos.
+
+| Defecto | Descripción | Detectado |
+|---|---|---|
+| D01 | Devolver una lista documental vacía | Sí |
+| D02 | Omitir el contexto documental | Sí |
+| D03 | Devolver una lista en lugar de texto | Sí |
+| D04 | Conservar fuentes duplicadas | Sí |
+| D05 | Omitir la excepción por ausencia de clave | Sí |
+| D06 | Exponer campos internos de la respuesta | Sí |
+| D07 | Ignorar el límite de recuperación solicitado | Sí |
+
+El defecto D07 no fue detectado inicialmente porque
+la prueba del límite de recuperación utilizaba
+exclusivamente el valor k=1.
+
+Se corrigió esta deficiencia mediante parametrización
+con los valores 1, 2 y 3.
+
+Después de la corrección, los siete defectos fueron
+detectados correctamente.
+
+| Indicador | Resultado |
+|---|---|
+| Defectos detectados inicialmente | 6/7 |
+| Tasa inicial de detección | 85,71 % |
+| Defectos detectados tras la corrección | 7/7 |
+| Tasa final de detección | 100 % |
+
+Los comandos reproducibles y los resultados detallados
+se encuentran en el
+[Plan de pruebas parciales](docs/pruebas_parciales.md).
+
+### Verificador automático de pruebas parciales
+
+Se implementó `verificar_parciales.py` para comprobar
+el cumplimiento de las cinco reglas de la actividad.
+
+| Código | Comprobación | Resultado |
+|---|---|---|
+| PAR-1 | Plan de pruebas | PASA |
+| PAR-2 | Pruebas mínimas y contratos | PASA |
+| PAR-3 | Dependencias permitidas | PASA |
+| PAR-4 | Ejecución de pruebas | PASA |
+| PAR-5 | Detección de defectos | PASA |
+
+Resultado: 5/5 comprobaciones aprobadas.
+
+Código de salida: 0.
+
+### Independencia de servicios externos
+
+Las pruebas parciales fueron ejecutadas bajo distintas
+condiciones para comprobar su independencia de las
+credenciales y de la conectividad externa.
+
+| Escenario | Pruebas aprobadas | Tiempo | Código de salida |
+|---|---|---|---|
+| Ejecución local de referencia | 37/37 | 2,45 s | 0 |
+| Con clave ficticia de Gemini | 37/37 | 6,09 s | 0 |
+| Sin variable GEMINI_API_KEY definida | 37/37 | 3,28 s | 0 |
+| Sin conexión a Internet | 37/37 | 7,17 s | 0 |
+
+No se realizaron llamadas reales a Gemini durante
+estas ejecuciones de pruebas parciales.
+
+### Archivos principales
+
+| Archivo | Responsabilidad |
+|---|---|
+| diagnostico.py | Diagnóstico por etapas de la cadena RAG |
+| servicio/contratos.py | Validación de contratos internos |
+| servicio/errores.py | Manejo controlado de errores |
+| tests/parciales/ | Pruebas aisladas, de cadena y contratos |
+| verificar_defectos.py | Introducción controlada de defectos |
+| verificar_parciales.py | Verificación automática del plan |
+| docs/diagnosticos.md | Registro de diagnóstico y corrección |
+| docs/pruebas_parciales.md | Plan y resultados de pruebas |
+
+### Reproducción de las validaciones
+
+Ejecutar desde la raíz del repositorio con el entorno
+virtual activado y las dependencias instaladas.
+
+Instalación de dependencias de desarrollo:
+
+```powershell
+python -m pip install -r requirements-dev.txt
+```
+
+Diagnóstico de componentes:
+
+```powershell
+python diagnostico.py
+```
+
+Ejecución de pruebas parciales:
+
+```powershell
+python -m pytest tests/parciales -q
+```
+
+Verificación automática:
+
+```powershell
+python verificar_parciales.py
+```
+
+Ejemplo de introducción controlada de un defecto:
+
+```powershell
+python verificar_defectos.py recuperacion.py "return documentos" "return []" tests/parciales/test_recuperar.py
+```
+
+### Resultados finales
+
+| Comprobación | Resultado |
+|---|---|
+| Diagnóstico de componentes | 7/7 PASS |
+| Componentes con pruebas parciales | 6/6 PASS |
+| Pruebas de componentes | 29/29 PASS |
+| Total de pruebas parciales | 37/37 PASS |
+| Defectos detectados tras la corrección | 7/7 PASS |
+| Verificador automático | 5/5 PASS |
+| Independencia de credenciales | PASS |
+| Funcionamiento sin Internet | PASS |
+| Integridad del código tras las mutaciones | PASS |
+
+### Alcance y limitaciones
+
+- Las pruebas parciales utilizan dependencias simuladas.
+- No requieren credenciales reales, Docker ni conexión
+  a Internet para su ejecución.
+- La tasa de detección corresponde exclusivamente
+  a los siete defectos evaluados.
+- La comprobación estática de dependencias no sustituye
+  una auditoría completa de seguridad.
+
+### Conclusión
+
+El Bloque 39 fortalece la confiabilidad de VyOps
+mediante pruebas independientes, contratos explícitos,
+diagnóstico por etapas y detección reproducible
+de defectos.
+
+La implementación proporciona una base técnica
+para continuar con las siguientes actividades
+de integración y pruebas de extremo a extremo.
+
+**Estado técnico del Bloque 39: COMPLETADO.**
 ---
 
 ## Derechos de autor y propiedad intelectual
