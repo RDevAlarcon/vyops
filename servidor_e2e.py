@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import MagicMock, patch
-
+import unicodedata
 import uvicorn
 from langchain_core.documents import Document
 
@@ -40,11 +40,22 @@ PALABRAS_COMUNES = {
 
 
 def palabras(texto: str) -> set[str]:
-    """Obtiene términos relevantes para la búsqueda simulada."""
+    """Extrae términos normalizados y excluye palabras comunes.
+
+    Elimina las marcas diacríticas para reconocer términos
+    equivalentes escritos con o sin tildes.
+    """
+    normalizado = unicodedata.normalize("NFD", texto.lower())
+
+    normalizado = "".join(
+        caracter
+        for caracter in normalizado
+        if unicodedata.category(caracter) != "Mn"
+    )
 
     return {
         palabra
-        for palabra in re.findall(r"\w+", texto.lower())
+        for palabra in re.findall(r"\w+", normalizado)
         if palabra not in PALABRAS_COMUNES
     }
 
