@@ -1,0 +1,12 @@
+services:
+  api:
+    environment:
+      GEMINI_API_KEY: ""
+      ENTORNO: desarrollo
+
+    volumes:
+      - ./servidor_e2e.py:/app/servidor_e2e.py:ro
+
+    command:
+      - python
+      - servidor_e2e.py
