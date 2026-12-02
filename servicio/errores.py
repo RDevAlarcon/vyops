@@ -9,9 +9,8 @@ from starlette.exceptions import HTTPException
 
 from servicio.esquemas import DetalleError, ErrorRespuesta
 from collections.abc import Awaitable, Callable
-
+from servicio.contratos import ContratoIncumplido
 from starlette.responses import Response
-
 logger = logging.getLogger(__name__)
 
 
@@ -121,8 +120,13 @@ async def manejar_error_interno(
 ) -> JSONResponse:
     """Responde ante fallos inesperados sin revelar datos sensibles."""
 
-    # No registrar el mensaje original ni el contenido de la solicitud.
-    logger.error("Error interno durante el procesamiento HTTP.")
+    if isinstance(exc, ContratoIncumplido):
+        # La guardia construye un mensaje sin valores de entrada.
+        logger.error("ContratoIncumplido: %s", exc)
+
+    else:
+        # No registrar mensajes de excepciones inesperadas.
+        logger.error("Error interno durante el procesamiento HTTP.")
 
     return construir_error(
         estado_http=500,

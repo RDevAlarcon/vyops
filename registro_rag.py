@@ -42,6 +42,8 @@ from logs_json import logger
 
 from inyeccion_prompt import filtrar_documentos_langchain
 
+from servicio.contratos import Fragmento, exigir
+
 def extraer_consumo(respuesta_modelo):
     """Normaliza los metadatos de consumo de una respuesta LangChain.
 
@@ -236,6 +238,13 @@ def ejecutar_rag_medido(pregunta, k=5):
         with medir(tiempos, "recuperacion"):
             documentos = recuperar_documentos(pregunta, k=k)
 
+        # Comprueba el contrato antes de consumir los documentos.
+        exigir(
+            list[Fragmento],
+            documentos,
+            "recuperar_documentos",
+        )
+
         logger.info(
             "documentos_recuperados",
             extra={
@@ -314,6 +323,13 @@ def ejecutar_rag_medido(pregunta, k=5):
         tiempos["total_rag"] = time.perf_counter() - inicio_total
 
         respuesta = extraer_texto_respuesta(respuesta_modelo)
+
+        # Comprueba el contrato textual de la generación.
+        exigir(
+            str,
+            respuesta,
+            "extraer_texto_respuesta",
+        )
 
         consumo = extraer_consumo(respuesta_modelo)
         modelo_real = respuesta_modelo.response_metadata.get("model_name")
