@@ -32,3 +32,5 @@
 |---|---|---|---|---|---|---|
 
 | 1 | E04 y E07: abstenciones por coincidencias léxicas insuficientes; E03: fuentes adicionales | configuración (normalización léxica) | Normalizar términos mediante Unicode NFD y eliminar marcas diacríticas | 3 de 10 | 4 de 10 | conservar |
+
+| 2 | E01, E02, E05, E07 y E10: recuperación de fuentes adicionales | configuración (umbral de relevancia) | Recuperar fragmentos con al menos el 75 % de la puntuación máxima | 4 de 10 | 9 de 10 | conservar |

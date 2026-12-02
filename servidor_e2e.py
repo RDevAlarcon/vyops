@@ -38,6 +38,7 @@ PALABRAS_COMUNES = {
     "con", "y", "o", "su", "sus", "mi", "me",
 }
 
+UMBRAL_RELEVANCIA = 0.75
 
 def palabras(texto: str) -> set[str]:
     """Extrae términos normalizados y excluye palabras comunes.
@@ -114,23 +115,44 @@ class RecuperadorSimulado:
         pregunta: str,
         k: int = 4,
     ) -> list[Document]:
-        """Devuelve los fragmentos con mayor coincidencia."""
+        """Recupera fragmentos según su relevancia léxica relativa.
 
-        ordenados = sorted(
-            self.documentos,
-            key=lambda documento: puntuacion(
-                pregunta,
-                documento.page_content,
-            ),
+        Conserva los documentos que alcanzan el umbral respecto
+        de la puntuación máxima, respetando el límite solicitado.
+
+        Si no existen coincidencias, conserva el comportamiento
+        original para permitir la abstención segura del modelo.
+        """
+        puntuados = sorted(
+            [
+                (
+                    puntuacion(pregunta, documento.page_content),
+                    documento,
+                )
+                for documento in self.documentos
+            ],
+            key=lambda elemento: elemento[0],
             reverse=True,
         )
+
+        if not puntuados:
+            return []
+
+        maxima = puntuados[0][0]
+        minima = maxima * UMBRAL_RELEVANCIA
+
+        seleccionados = [
+            documento
+            for puntos, documento in puntuados
+            if puntos >= minima
+        ][:k]
 
         return [
             Document(
                 page_content=documento.page_content,
                 metadata=dict(documento.metadata),
             )
-            for documento in ordenados[:k]
+            for documento in seleccionados
         ]
 
 
