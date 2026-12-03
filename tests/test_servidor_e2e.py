@@ -88,3 +88,16 @@ def test_pregunta_compuesta_responde_todas_las_partes():
     assert "24 horas" in respuesta
     assert "[1]" in respuesta
     assert "[2]" in respuesta
+
+def test_normalizacion_variantes_autorizacion():
+    """Reconoce variantes morfologicas de autorizacion."""
+    variantes = (
+        "autoriza",
+        "autorización",
+        "autorizar",
+        "autorizada",
+        "autorizado",
+    )
+
+    for variante in variantes:
+        assert palabras(variante) == {"autorizacion"}

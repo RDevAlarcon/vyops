@@ -40,12 +40,16 @@ PALABRAS_COMUNES = {
 
 UMBRAL_RELEVANCIA = 0.75
 
-def palabras(texto: str) -> set[str]:
-    """Extrae términos normalizados y excluye palabras comunes.
+# Equivalencias lexicas utilizadas por el recuperador simulado.
+EQUIVALENCIAS_LEXICAS = {
+    "autoriza": "autorizacion",
+    "autorizar": "autorizacion",
+    "autorizada": "autorizacion",
+    "autorizado": "autorizacion",
+}
 
-    Elimina las marcas diacríticas para reconocer términos
-    equivalentes escritos con o sin tildes.
-    """
+def palabras(texto: str) -> set[str]:
+    """Normaliza y extrae los terminos relevantes de un texto."""
     normalizado = unicodedata.normalize("NFD", texto.lower())
 
     normalizado = "".join(
@@ -55,11 +59,10 @@ def palabras(texto: str) -> set[str]:
     )
 
     return {
-        palabra
+        EQUIVALENCIAS_LEXICAS.get(palabra, palabra)
         for palabra in re.findall(r"\w+", normalizado)
         if palabra not in PALABRAS_COMUNES
     }
-
 
 def cargar_documentos() -> list[Document]:
     """Carga secciones del corpus municipal seleccionado."""
