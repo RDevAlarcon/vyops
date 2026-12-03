@@ -173,4 +173,24 @@ ESCENARIOS = [
             FUENTE_RECLAMOS,
         ],
     },
+    {
+        "id": "E11",
+        "categoria": "compuesta",
+        "descripcion": "Horario presencial y disponibilidad del portal.",
+        "pregunta": (
+            "¿Cuál es el horario de atención presencial los viernes "
+            "y cuál es el horario del portal municipal?"
+        ),
+        "estado": 200,
+        "contiene": [
+            "08:30",
+            "13:00",
+            "24 horas",
+            "respuesta_generada",
+        ],
+        "fuentes": [
+            "atencion_ciudadana/canales_horarios.md",
+            "reclamos_sugerencias/ingreso_clasificacion.md",
+        ],
+    },
 ]

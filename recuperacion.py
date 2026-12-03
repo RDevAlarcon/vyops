@@ -153,6 +153,12 @@ def construir_contexto(documentos):
 
     return "\n\n".join(fragmentos)
 
+# Instruccion de generacion ajustable durante la evaluacion RAG.
+INSTRUCCION_RESPUESTA = (
+    "Responde utilizando exclusivamente el contexto proporcionado.\n"
+    "Responde todas las partes de la pregunta que tengan respaldo\n"
+    "documental, utilizando únicamente los fragmentos pertinentes."
+)
 
 def construir_prompt(pregunta: str, documentos):
     """Prepara el prompt de generación basado en evidencia.
@@ -180,7 +186,7 @@ def construir_prompt(pregunta: str, documentos):
 
     return f"""Eres un asistente de información municipal.
 
-Responde utilizando exclusivamente el contexto proporcionado.
+{INSTRUCCION_RESPUESTA}
 
 Reglas:
 - No inventes información.

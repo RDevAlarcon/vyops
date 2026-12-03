@@ -4,7 +4,8 @@ import pytest
 from langchain_core.documents import Document
 from servidor_e2e import RecuperadorSimulado
 from servidor_e2e import palabras
-
+from recuperacion import construir_prompt
+from servidor_e2e import generar_texto
 
 @pytest.mark.parametrize(
     "texto, esperado",
@@ -54,3 +55,36 @@ def test_recuperacion_excluye_fragmentos_de_baja_relevancia():
         "principal.md",
         "complementaria.md",
     ]
+
+def test_pregunta_compuesta_responde_todas_las_partes():
+    """Responde todas las partes respaldadas por el contexto."""
+    documentos = [
+        Document(
+            page_content=(
+                "Horario de atencion presencial: "
+                "viernes de 08:30 a 13:00."
+            ),
+            metadata={"fuente": "horarios.md"},
+        ),
+        Document(
+            page_content=(
+                "El portal municipal esta disponible "
+                "las 24 horas."
+            ),
+            metadata={"fuente": "horarios.md"},
+        ),
+    ]
+
+    pregunta = (
+        "¿Cuál es el horario de atención presencial "
+        "los viernes y cuál es el horario del portal municipal?"
+    )
+
+    prompt = construir_prompt(pregunta, documentos)
+    respuesta = generar_texto(prompt)
+
+    assert "08:30" in respuesta
+    assert "13:00" in respuesta
+    assert "24 horas" in respuesta
+    assert "[1]" in respuesta
+    assert "[2]" in respuesta

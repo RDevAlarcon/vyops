@@ -194,6 +194,48 @@ def generar_texto(prompt: str) -> str:
     if not candidatos:
         return ABSTENCION
 
+    # Interpreta la instruccion de responder consultas compuestas
+    # exclusivamente desde las instrucciones del prompt.
+    instrucciones = prompt[:contexto.start()]
+
+    if (
+        "Responde todas las partes de la pregunta"
+        in instrucciones
+    ):
+        partes = re.split(
+            r"\s+y\s+(?=(?:cu[aá]l(?:es)?|qu[eé]|"
+            r"qui[eé]n|c[oó]mo|cu[aá]ndo|d[oó]nde)\b)",
+            pregunta.group(1),
+            flags=re.IGNORECASE,
+        )
+
+        if len(partes) > 1:
+            seleccionados = {}
+
+            for parte in partes:
+                puntos, numero, contenido = max(
+                    (
+                        (
+                            puntuacion(parte, contenido),
+                            numero,
+                            contenido,
+                        )
+                        for numero, contenido in fragmentos
+                    ),
+                    key=lambda candidato: candidato[0],
+                )
+
+                if puntos >= 2:
+                    seleccionados[numero] = contenido.strip()
+
+            if not seleccionados:
+                return ABSTENCION
+
+            return "\n\n".join(
+                f"{contenido} [{numero}]"
+                for numero, contenido in seleccionados.items()
+            )
+
     coincidencias, numero, contenido = max(
         candidatos,
         key=lambda candidato: candidato[0],

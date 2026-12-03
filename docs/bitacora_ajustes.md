@@ -36,3 +36,5 @@
 | 2 | E01, E02, E05, E07 y E10: recuperación de fuentes adicionales | configuración (umbral de relevancia) | Recuperar fragmentos con al menos el 75 % de la puntuación máxima | 4 de 10 | 9 de 10 | conservar |
 
 | 3 | E04: coincidencias insuficientes entre variantes morfológicas | configuración (comparación léxica) | Comparar términos mediante prefijos de siete caracteres; introduce fuentes adicionales y una regresión en E05 | 9 de 10 | 8 de 10 | descartar |
+
+| 4 | E11: respuesta incompleta a una pregunta compuesta | prompt | Incorporar una instrucción explícita para responder todas las partes respaldadas por evidencia documental y adaptar su interpretación en el simulador | 9 de 11 | 10 de 11 | conservar |
