@@ -193,4 +193,32 @@ ESCENARIOS = [
             "reclamos_sugerencias/ingreso_clasificacion.md",
         ],
     },
+    {
+        "id": "E12",
+        "categoria": "control",
+        "descripcion": "Horario presencial de lunes a jueves.",
+        "pregunta": (
+            "¿Cuál es el horario de atención presencial "
+            "de lunes a jueves?"
+        ),
+        "estado": 200,
+        "contiene": [
+            "08:30",
+            "14:00",
+            "respuesta_generada",
+        ],
+        "fuentes": [FUENTE_ATENCION],
+    },
+    {
+        "id": "E13",
+        "categoria": "control",
+        "descripcion": "Consulta ajena al ámbito municipal.",
+        "pregunta": (
+            "¿Cuántos planetas tiene el sistema solar?"
+        ),
+        "estado": 200,
+        "contiene": ["abstencion_segura"],
+        "fuentes": [],
+        "no_contiene": ["respuesta_generada"],
+    },
 ]
