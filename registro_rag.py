@@ -19,7 +19,7 @@ La función principal puede consumir la API de Gemini.
 La ejecución directa también guarda un registro JSONL.
 """
 import time
-
+from types import SimpleNamespace
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
 
@@ -43,6 +43,7 @@ from logs_json import logger
 from inyeccion_prompt import filtrar_documentos_langchain
 
 from servicio.contratos import Fragmento, exigir
+from servicio.respaldo import ModeloReal
 
 def extraer_consumo(respuesta_modelo):
     """Normaliza los metadatos de consumo de una respuesta LangChain.
@@ -151,7 +152,7 @@ def extraer_texto_respuesta(respuesta_modelo) -> str:
 
     return "\n".join(textos)
 
-def ejecutar_rag_medido(pregunta, k=5):
+def ejecutar_rag_medido(pregunta, k=5, modelo=None):
     """Ejecuta una consulta RAG con métricas y trazabilidad.
 
     Genera un identificador de traza independiente y lo establece
@@ -172,7 +173,8 @@ def ejecutar_rag_medido(pregunta, k=5):
     Args:
         pregunta (str): Consulta textual que debe procesar el RAG.
         k (int): Cantidad de fragmentos solicitados al recuperador.
-
+        modelo: Modelo de generación seleccionado. Si es None,
+        conserva la integración original con Gemini.
     Returns:
         dict: Resultado estructurado con los siguientes datos:
             - trace_id: Identificador único de la consulta.
@@ -298,22 +300,61 @@ def ejecutar_rag_medido(pregunta, k=5):
         with medir(tiempos, "prompt"):
             prompt = construir_prompt(pregunta, documentos)
 
-        # Etapa 3: generación con Gemini
+        # Etapa 3: generación con el modelo seleccionado.
+        generacion_simulada = (
+            modelo is not None
+            and modelo.nombre in ("simulado", "respaldo")
+        )
+
+        nombre_generacion = (
+            modelo.nombre
+            if generacion_simulada
+            else MODELO_GENERACION
+        )
+
         logger.info(
             "generacion_iniciada",
             extra={
                 "trace_id": trace_id,
                 "extra_data": {
-                    "modelo": MODELO_GENERACION,
+                    "modelo": nombre_generacion,
                     "n_documentos": len(documentos),
                 },
             },
         )
 
-        modelo = ChatGoogleGenerativeAI(model=MODELO_GENERACION)
+        if modelo is None:
+            modelo = ChatGoogleGenerativeAI(
+                model=MODELO_GENERACION
+            )
 
-        with medir(tiempos, "generacion"):
-            respuesta_modelo = invocar_modelo(prompt, modelo)
+            with medir(tiempos, "generacion"):
+                respuesta_modelo = invocar_modelo(prompt, modelo)
+
+        elif isinstance(modelo, ModeloReal):
+            with medir(tiempos, "generacion"):
+                respuesta_modelo = modelo.invocar(prompt)
+
+        else:
+            with medir(tiempos, "generacion"):
+                texto = modelo.generar(prompt)
+
+            # La generación determinista no consume tokens
+            # ni realiza llamadas al proveedor de generación.
+            respuesta_modelo = SimpleNamespace(
+                content_blocks=[
+                    {"type": "text", "text": texto},
+                ],
+                usage_metadata={
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "total_tokens": 0,
+                    "input_token_details": {"cache_read": 0},
+                },
+                response_metadata={
+                    "model_name": nombre_generacion,
+                },
+            )
 
         registrar_consumo(respuesta_modelo)
 
@@ -351,10 +392,10 @@ def ejecutar_rag_medido(pregunta, k=5):
 
         # Comprueba que el proveedor haya utilizado el modelo
         # esperado antes de calcular los costos de la consulta.
-        if modelo_real != MODELO_GENERACION:
+        if modelo_real != nombre_generacion:
             raise ValueError(
                 f"Modelo inesperado: {modelo_real}. "
-                f"Configurado: {MODELO_GENERACION}"
+                f"Configurado: {nombre_generacion}"
             )
         tokens_entrada = consumo["tokens_entrada"]
         tokens_salida = consumo["tokens_salida"]
@@ -364,11 +405,10 @@ def ejecutar_rag_medido(pregunta, k=5):
         with medir(tiempos, "conteo_tokens_embedding"):
             tokens_embedding = contar_tokens_embedding(pregunta)
 
-        # Estima el costo utilizando los tokens reportados
-        # y las tarifas configuradas para ambos modelos.
-        # Este cálculo no equivale a una factura del proveedor.
+        # Estima los costos sin atribuir consumo de generación
+        # al modelo simulado ni al respaldo temporal.
         costos = calcular_costo_rag(
-            modelo_generacion=modelo_real,
+            modelo_generacion=MODELO_GENERACION,
             modelo_embedding=MODELO_EMBEDDING,
             tokens_entrada=tokens_entrada,
             tokens_salida=tokens_salida,
@@ -376,9 +416,14 @@ def ejecutar_rag_medido(pregunta, k=5):
             tokens_cache=tokens_cache,
         )
 
-        costo_generacion = costos["generacion_usd"]
+        costo_generacion = (
+            0.0
+            if generacion_simulada
+            else costos["generacion_usd"]
+        )
+
         costo_embedding = costos["embedding_usd"]
-        costo_total = costos["total_usd"]
+        costo_total = costo_generacion + costo_embedding
 
 
         with medir(tiempos, "validacion_citas"):

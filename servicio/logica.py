@@ -1,7 +1,7 @@
 """Integración entre la API HTTP y el servicio RAG de VyOps."""
 
 from threading import Lock
-
+from servicio.respaldo import elegir_modelo
 
 # La captura de auditoría existente requiere consultas serializadas.
 _bloqueo_consultas = Lock()
@@ -13,14 +13,17 @@ def obtener_salud() -> dict[str, str]:
 
 
 def responder(pregunta: str) -> dict:
-    """Ejecuta una consulta documental mediante el RAG existente."""
+    """Ejecuta una consulta utilizando el modelo seleccionado."""
 
-    # Importación diferida: permite arrancar la API y consultar
-    # su documentación sin inicializar Gemini ni ChromaDB.
     with _bloqueo_consultas:
         from servicio_vyops_rag import ejecutar_consulta
 
-        resultado = ejecutar_consulta(pregunta)
+        modelo = elegir_modelo()
+
+        resultado = ejecutar_consulta(
+            pregunta,
+            modelo=modelo,
+        )
 
         return {
             "trace_id": resultado["trace_id"],

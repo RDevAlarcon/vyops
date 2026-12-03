@@ -27,3 +27,12 @@ def clave_modelo() -> str:
         )
 
     return clave
+
+def modelo_pedido() -> str:
+    """Devuelve el modelo solicitado: simulado o real."""
+    return os.environ.get("MODELO", "simulado")
+
+
+def respaldo_permitido() -> bool:
+    """Indica si se autorizó explícitamente el uso del respaldo."""
+    return os.environ.get("PERMITIR_RESPALDO", "0") == "1"

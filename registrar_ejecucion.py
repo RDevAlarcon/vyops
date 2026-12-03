@@ -29,7 +29,7 @@ INICIO = "<!-- AUTO:INICIO -->"
 FIN = "<!-- AUTO:FIN -->"
 
 
-# Declaracion explicita de los componentes utilizados.
+# Declaración explícita de los componentes utilizados.
 COMPONENTES = [
     (
         "Interfaz web",
@@ -39,17 +39,12 @@ COMPONENTES = [
     (
         "API",
         "real",
-        "contenedor vyops:0.3",
+        "contenedor vyops:0.4",
     ),
     (
         "Recuperación",
         "simulado",
         "RecuperadorSimulado en servidor_e2e.py",
-    ),
-    (
-        "Modelo",
-        "simulado",
-        "Generación determinista en servidor_e2e.py",
     ),
     (
         "Corpus documental",
@@ -140,6 +135,26 @@ def iteraciones():
 
     return len(filas), conservadas
 
+def modelo_activo():
+    """Consulta a la API qué modelo atiende las solicitudes."""
+    try:
+        datos = httpx2.get(
+            ee.DESTINOS["api"] + "/salud",
+            timeout=5,
+        ).json()
+
+    except (httpx2.HTTPError, ValueError):
+        return "desconocido"
+
+    return datos.get("modelo_activo", "desconocido")
+
+
+DETALLE_MODELO = {
+    "simulado": "ModeloSimulado, sin red ni clave",
+    "respaldo": "ModeloRespaldo, porque el modelo real no está disponible",
+    "real": "Modelo real de Gemini",
+    "ninguno": "Ningún modelo disponible",
+}
 
 def zona_automatica():
     """Recoge la evidencia y construye la zona automatica en Markdown."""
@@ -168,7 +183,17 @@ def zona_automatica():
         "|---|---|---|",
     ]
 
-    lineas += [f"| {c} | {m} | {d} |" for c, m, d in COMPONENTES]
+    modelo = modelo_activo()
+    detalle = DETALLE_MODELO.get(
+        modelo,
+        "No se pudo consultar",
+    )
+
+    filas = COMPONENTES + [
+        ("Modelo", modelo, detalle),
+    ]
+
+    lineas += [f"| {c} | {m} | {d} |" for c, m, d in filas]
 
     lineas += [
         "",

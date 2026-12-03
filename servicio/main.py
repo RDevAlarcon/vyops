@@ -4,12 +4,19 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 
+from fastapi.responses import JSONResponse
+from servicio.respaldo import (
+    elegir_modelo,
+    ModeloNoDisponible,
+)
+
 from servicio import config, logica
 from servicio.errores import (
     manejar_validacion,
     manejar_error_http,
     manejar_error_interno,
     proteger_errores_internos,
+    manejar_modelo_no_disponible,
 )
 
 from servicio.esquemas import (
@@ -29,6 +36,10 @@ app = FastAPI(
     ),
 )
 
+app.add_exception_handler(
+    ModeloNoDisponible,
+    manejar_modelo_no_disponible,
+)
 
 # Registro centralizado de los manejadores de excepciones.
 app.add_exception_handler(
@@ -56,14 +67,32 @@ app.middleware("http")(proteger_errores_internos)
     tags=["sistema"],
     summary="Comprobar el servicio",
     responses={
+        503: {
+            "description": "Modelo solicitado no disponible.",
+        },
         500: {
             "model": ErrorRespuesta,
             "description": "Error interno del servicio.",
         },
     },
 )
-def salud() -> Salud:
-    """Comprueba el estado operativo y la configuración del servicio."""
+
+def salud() -> Salud | JSONResponse:
+    """Comprueba el estado operativo y el modelo seleccionado."""
+
+    try:
+        modelo_activo = elegir_modelo().nombre
+
+    except ModeloNoDisponible as error:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "estado": "error",
+                "modelo_activo": "ninguno",
+                "motivo": str(error),
+            },
+        )
+
     return Salud(
         **logica.obtener_salud(),
         entorno=config.entorno(),
@@ -72,6 +101,7 @@ def salud() -> Salud:
             if config.modelo_configurado()
             else "sin clave"
         ),
+        modelo_activo=modelo_activo,
     )
 
 
@@ -88,6 +118,10 @@ def salud() -> Salud:
         500: {
             "model": ErrorRespuesta,
             "description": "Error interno durante el procesamiento.",
+        },
+        503: {
+            "model": ErrorRespuesta,
+            "description": "Modelo solicitado no disponible.",
         },
     },
 )

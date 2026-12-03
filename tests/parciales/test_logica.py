@@ -9,6 +9,7 @@ from unittest.mock import patch
 import pytest
 
 from servicio.logica import responder
+from servicio.respaldo import ModeloSimulado
 
 
 @pytest.fixture
@@ -24,18 +25,29 @@ def resultado_rag():
 
 
 def test_responder_delega_consulta(resultado_rag):
-    """LOG-01: transmite la pregunta al servicio RAG."""
+    """LOG-01: transmite la pregunta y el modelo al servicio RAG."""
 
     pregunta = "Cual es el horario municipal?"
+    modelo = ModeloSimulado()
 
-    with patch(
-        "servicio_vyops_rag.ejecutar_consulta",
-        return_value=resultado_rag,
-    ) as consulta:
-
+    with (
+        patch(
+            "servicio.logica.elegir_modelo",
+            return_value=modelo,
+        ) as selector,
+        patch(
+            "servicio_vyops_rag.ejecutar_consulta",
+            return_value=resultado_rag,
+        ) as consulta,
+    ):
         resultado = responder(pregunta)
 
-        consulta.assert_called_once_with(pregunta)
+        selector.assert_called_once_with()
+
+        consulta.assert_called_once_with(
+            pregunta,
+            modelo=modelo,
+        )
 
     assert resultado == resultado_rag
 

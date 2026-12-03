@@ -16,6 +16,8 @@ servicio/**
 !servicio/errores.py
 !servicio/config.py
 !servicio/contratos.py
+!servicio/modelo_simulado.py
+!servicio/respaldo.py
 
 # Motor RAG y componentes de soporte.
 !servicio_vyops_rag.py

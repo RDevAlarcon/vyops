@@ -163,7 +163,7 @@ def empaquetar_respuesta(resultado: dict) -> dict:
         "estado": resultado["estado"],
     }
 
-def ejecutar_consulta(pregunta, k=5):
+def ejecutar_consulta(pregunta, k=5, modelo=None):
     """Ejecuta una consulta RAG y prepara su resultado público.
 
     Primero verifica la disponibilidad del índice y la
@@ -180,7 +180,7 @@ def ejecutar_consulta(pregunta, k=5):
     Args:
         pregunta: Consulta textual que se enviará al pipeline RAG.
         k: Número de fragmentos solicitados en la recuperación.
-
+        modelo: Modelo RAG a utilizar para la consulta.
     Returns:
         dict: Resultado que incluye respuesta, estado, fuentes,
         trazabilidad, auditoría, validación de citas, consumo
@@ -205,7 +205,14 @@ def ejecutar_consulta(pregunta, k=5):
         raise RuntimeError("El índice contiene identificadores duplicados.")
 
     with capturar_auditoria() as eventos:
-        resultado = ejecutar_rag_medido(pregunta, k=k)
+        if modelo is None:
+            resultado = ejecutar_rag_medido(pregunta, k=k)
+        else:
+            resultado = ejecutar_rag_medido(
+                pregunta,
+                k=k,
+                modelo=modelo,
+            )
 
     auditoria = [
         evento

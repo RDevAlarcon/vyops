@@ -12,6 +12,7 @@ from collections.abc import Awaitable, Callable
 from servicio.contratos import ContratoIncumplido
 from starlette.responses import Response
 logger = logging.getLogger(__name__)
+from servicio.respaldo import ModeloNoDisponible
 
 
 # Mensajes controlados para evitar exponer datos de entrada.
@@ -113,6 +114,17 @@ async def manejar_error_http(
         headers=exc.headers,
     )
 
+async def manejar_modelo_no_disponible(
+    request: Request,
+    exc: ModeloNoDisponible,
+) -> JSONResponse:
+    """Informa que el modelo solicitado no está disponible."""
+
+    return construir_error(
+        estado_http=503,
+        codigo="MODELO_NO_DISPONIBLE",
+        mensaje=f"El modelo no está disponible: {exc}.",
+    )
 
 async def manejar_error_interno(
     request: Request,

@@ -5,25 +5,25 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha (UTC) | 2026-12-03 18:22:24 |
-| Commit del código | e0a8cae (sin cambios) |
+| Fecha (UTC) | 2026-12-03 19:51:29 |
+| Commit del código | b986551 (con cambios sin confirmar) |
 | Python | 3.13.10 |
-| Imágenes | vyops:0.3 (healthy), sha256:c1692a6ef6364bffe47c83c2b5c7209e1a8949b72d5b77e7f963d234f5697c5e (healthy) |
+| Imágenes | vyops:0.4 (healthy), sha256:c1692a6ef6364bffe47c83c2b5c7209e1a8949b72d5b77e7f963d234f5697c5e (healthy) |
 
 ## Componentes
 
 | Componente | Modo | Detalle |
 |---|---|---|
 | Interfaz web | real | contenedor vyops/interfaz:0.1 |
-| API | real | contenedor vyops:0.3 |
+| API | real | contenedor vyops:0.4 |
 | Recuperación | simulado | RecuperadorSimulado en servidor_e2e.py |
-| Modelo | simulado | Generación determinista en servidor_e2e.py |
 | Corpus documental | simulado | Documentación municipal ficticia de Valle Claro |
+| Modelo | respaldo | ModeloRespaldo, porque el modelo real no está disponible |
 
 ## Resultados
 
 - Escenarios: 13 de 13 cumplidos (por la interfaz).
-- Pruebas automáticas: 479 pasan, 0 fallan.
+- Pruebas automáticas: 495 pasan, 0 fallan.
 - Ajustes: 7 iteraciones, 6 conservadas (ver docs/bitacora_ajustes.md).
 
 | Escenario | Categoría | Resultado |
@@ -57,7 +57,17 @@ regresiones en los demás escenarios.
 
 Esta ejecución no valida la recuperación vectorial real con
 ChromaDB y embeddings de Gemini, ni la generación de respuestas
-mediante el modelo real. Tampoco evalúa el comportamiento
+mediante el modelo real.
+
+Los 13 escenarios se cumplieron con el componente de respaldo
+activo: 12 consultas utilizaron ModeloRespaldo y un escenario
+comprobó la validación de entrada mediante HTTP 422.
+
+El respaldo se activó explícitamente mediante MODELO=real y
+PERMITIR_RESPALDO=1 ante la ausencia de GEMINI_API_KEY.
+
+Las tres pruebas del contrato del modelo real se omitieron
+por falta de credenciales. Tampoco se evaluó el comportamiento
 con múltiples usuarios concurrentes.
 
 ## Siguiente paso

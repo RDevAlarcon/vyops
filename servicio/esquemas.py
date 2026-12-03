@@ -21,6 +21,11 @@ class Salud(BaseModel):
         examples=["configurado", "sin clave"],
     )
 
+    modelo_activo: str = Field(
+        description="Modelo seleccionado para atender las consultas.",
+        examples=["simulado", "real", "respaldo", "ninguno"],
+    )
+
 
 class Consulta(BaseModel):
     """Solicitud validada de consulta documental municipal."""
