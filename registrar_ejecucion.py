@@ -197,8 +197,18 @@ def zona_automatica():
 
 
 def con_forma_de_secreto(texto):
-    """Comprueba si el texto contiene patrones de posibles secretos."""
-    return contiene_secreto(texto)
+    """Comprueba secretos en el texto y las celdas Markdown."""
+    if contiene_secreto(texto):
+        return True
+
+    # Evalua individualmente las celdas de las tablas Markdown.
+    for linea in texto.splitlines():
+        if linea.startswith("|"):
+            for celda in linea.split("|"):
+                if contiene_secreto(celda.strip()):
+                    return True
+
+    return False
 
 
 def armar(zona, previo):
