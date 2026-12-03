@@ -6,6 +6,7 @@ from servidor_e2e import RecuperadorSimulado
 from servidor_e2e import palabras
 from recuperacion import construir_prompt
 from servidor_e2e import generar_texto
+from servidor_e2e import puntuacion
 
 @pytest.mark.parametrize(
     "texto, esperado",
@@ -101,3 +102,23 @@ def test_normalizacion_variantes_autorizacion():
 
     for variante in variantes:
         assert palabras(variante) == {"autorizacion"}
+
+def test_prioriza_responsable_en_preguntas_quien():
+    """Prioriza fragmentos que identifican al responsable."""
+    pregunta = "¿Quién autoriza una operación?"
+
+    objetivo = (
+        "Establecer el procedimiento para autorizar "
+        "una operacion."
+    )
+
+    responsable = (
+        "El funcionario competente autoriza "
+        "la operacion."
+    )
+
+    assert puntuacion(
+        pregunta, responsable
+    ) > puntuacion(
+        pregunta, objetivo
+    )

@@ -98,13 +98,33 @@ def cargar_documentos() -> list[Document]:
 
     return documentos
 
+# Terminos que identifican responsables de una accion.
+TERMINOS_RESPONSABILIDAD = {
+    "funcionario",
+    "funcionarios",
+    "responsable",
+    "responsables",
+    "autoridad",
+    "autoridades",
+}
 
 def puntuacion(pregunta: str, contenido: str) -> int:
-    """Calcula coincidencias léxicas entre consulta y documento."""
+    """Calcula la relevancia lexica de un fragmento."""
+    consulta = palabras(pregunta)
+    contexto = palabras(contenido)
 
-    return len(
-        palabras(pregunta) & palabras(contenido)
-    )
+    puntos = len(consulta & contexto)
+
+    # Prioriza fragmentos que identifican responsables
+    # cuando la consulta pregunta quien realiza una accion.
+    if (
+        puntos >= 2
+        and "quien" in consulta
+        and contexto & TERMINOS_RESPONSABILIDAD
+    ):
+        puntos += 1
+
+    return puntos
 
 
 class RecuperadorSimulado:

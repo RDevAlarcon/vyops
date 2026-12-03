@@ -36,3 +36,4 @@
 | 4 | E11: respuesta incompleta a una pregunta compuesta | prompt | Incorporar una instrucción explícita para responder todas las partes respaldadas por evidencia documental y adaptar su interpretación en el simulador | 9 de 11 | 10 de 11 | conservar |
 | 5 | Validación de los ajustes con consultas nuevas | control | Incorporar E12 y E13 sin modificar el prompt ni la configuración | 10 de 11 | 12 de 13 | conservar |
 | 6 | E04: abstención por variantes morfológicas de autorización | configuración | Normalizar variantes léxicas de autorización; recupera la fuente correcta y genera respuesta, pero falta el contenido esperado | 12 de 13 | 12 de 13 | conservar |
+| 7 | E04: empate de relevancia entre fragmentos descriptivos y fragmentos que identifican responsables | configuración | Priorizar términos de responsabilidad en preguntas sobre quién realiza una acción, cuando existen al menos dos coincidencias léxicas | 12 de 13 | 13 de 13 | conservar |
