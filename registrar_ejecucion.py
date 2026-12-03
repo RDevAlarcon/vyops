@@ -18,7 +18,7 @@ from pathlib import Path
 import httpx2
 
 import ejecutar_escenarios as ee
-from buscar_secretos import ASIGNACION, CLAVE_GOOGLE
+from buscar_secretos import contiene_secreto
 from escenarios import ESCENARIOS
 
 
@@ -198,9 +198,7 @@ def zona_automatica():
 
 def con_forma_de_secreto(texto):
     """Comprueba si el texto contiene patrones de posibles secretos."""
-    return bool(
-        CLAVE_GOOGLE.search(texto) or ASIGNACION.search(texto)
-    )
+    return contiene_secreto(texto)
 
 
 def armar(zona, previo):
