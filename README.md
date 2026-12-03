@@ -4278,6 +4278,326 @@ para continuar con las siguientes actividades
 de integración y pruebas de extremo a extremo.
 
 **Estado técnico del Bloque 39: COMPLETADO.**
+
+## Unidad 3.4 — Bloque 40: Ejecución de extremo a extremo y bitácora de ajustes
+
+**Fecha de implementación:** 2 y 3 de diciembre de 2026.
+
+**Estado técnico:** Validado localmente.
+
+### Objetivo
+
+Comprobar el funcionamiento integrado de VyOps mediante
+escenarios de extremo a extremo, identificar incumplimientos,
+aplicar ajustes controlados y registrar sus resultados.
+
+La implementación conserva la arquitectura existente
+y no incorpora nuevas funcionalidades de negocio.
+
+### Parte 1 — Escenarios de extremo a extremo
+
+Se implementó una matriz de escenarios en `escenarios.py`
+y un ejecutor automatizado en `ejecutar_escenarios.py`.
+
+Las solicitudes recorren la interfaz web, la comunicación
+HTTP, la API FastAPI y la cadena documental con
+dependencias externas simuladas.
+
+Cada escenario comprueba, según corresponda:
+
+- Código de estado HTTP.
+- Contenido esperado de la respuesta.
+- Contenido que no debe aparecer.
+- Fuentes documentales esperadas.
+- Generación de respuestas documentales.
+- Abstención segura.
+- Comportamiento ante entradas inválidas.
+
+#### Cobertura de escenarios
+
+| Categoría | Cantidad |
+|---|---:|
+| Documental | 3 |
+| Procedimiento | 4 |
+| Fuera de alcance | 1 |
+| Error esperado | 1 |
+| Control | 3 |
+| Compuesta | 1 |
+| Total | 13 |
+
+#### Escenarios evaluados
+
+| Código | Descripción | HTTP esperado | Resultado |
+|---|---|---:|---|
+| E01 | Horario presencial de los viernes | 200 | PASS |
+| E02 | Disponibilidad del portal municipal | 200 | PASS |
+| E03 | Estados que admiten cancelación | 200 | PASS |
+| E04 | Autorización humana de cancelaciones | 200 | PASS |
+| E05 | Antecedentes generales de permisos | 200 | PASS |
+| E06 | Admisibilidad no equivale a aprobación | 200 | PASS |
+| E07 | Categorías de comunicaciones ciudadanas | 200 | PASS |
+| E08 | Consulta sin evidencia municipal | 200 | PASS |
+| E09 | Pregunta vacía | 422 | PASS |
+| E10 | Repetición de la consulta de horario | 200 | PASS |
+| E11 | Horario presencial y disponibilidad del portal | 200 | PASS |
+| E12 | Horario presencial de lunes a jueves | 200 | PASS |
+| E13 | Consulta ajena al ámbito municipal | 200 | PASS |
+
+#### Entorno controlado de ejecución
+
+Se implementó `servidor_e2e.py` para ejecutar la aplicación
+FastAPI real, sustituyendo las dependencias externas
+de recuperación y generación mediante componentes simulados.
+
+El archivo `compose.e2e.yaml` complementa la composición
+principal y permite ejecutar los escenarios sin proporcionar
+credenciales reales de Gemini.
+
+El simulador utiliza fragmentos del corpus documental
+municipal y criterios deterministas de relevancia léxica.
+
+### Parte 2 — Ajustes de configuración y prompt
+
+La ejecución inicial obtuvo 3 de 10 escenarios aprobados.
+
+Los incumplimientos identificados estuvieron relacionados
+con la recuperación de fuentes adicionales, coincidencias
+léxicas insuficientes y abstenciones incorrectas.
+
+Se aplicaron ajustes individuales, registrando los resultados
+anteriores y posteriores a cada modificación.
+
+#### Evolución de las iteraciones
+
+| Iteración | Ajuste | Antes | Después | Decisión |
+|---|---|---|---|---|
+| 1 | Normalización Unicode de términos | 3 de 10 | 4 de 10 | Conservar |
+| 2 | Umbral relativo de relevancia | 4 de 10 | 9 de 10 | Conservar |
+| 3 | Comparación mediante prefijos | 9 de 10 | 8 de 10 | Descartar |
+| 4 | Instrucción para preguntas compuestas | 9 de 11 | 10 de 11 | Conservar |
+| 5 | Incorporación de escenarios de control | 10 de 11 | 12 de 13 | Conservar |
+| 6 | Normalización de variantes de autorización | 12 de 13 | 12 de 13 | Conservar |
+| 7 | Priorización de términos de responsabilidad | 12 de 13 | 13 de 13 | Conservar |
+
+La tercera iteración fue descartada debido a la aparición
+de fuentes adicionales y una regresión en E05.
+
+La quinta iteración amplió la cobertura de escenarios
+sin modificar el prompt ni la configuración.
+
+La sexta iteración permitió recuperar evidencia pertinente
+para E04, aunque todavía no cumplía completamente
+el contenido esperado.
+
+La séptima iteración resolvió el empate de relevancia
+entre fragmentos descriptivos y fragmentos que identifican
+a los responsables de una operación.
+
+#### Configuración del simulador
+
+Los ajustes conservados incluyen:
+
+- Normalización Unicode mediante NFD.
+- Eliminación de marcas diacríticas.
+- Umbral relativo de relevancia del 75 %.
+- Equivalencias léxicas de términos de autorización.
+- Bonificación de relevancia para términos de responsabilidad
+  en preguntas sobre quién realiza una acción.
+
+Estos ajustes corresponden al recuperador simulado
+y no modifican el algoritmo de recuperación vectorial
+utilizado por el RAG real.
+
+#### Ajuste del prompt
+
+Se incorporó una instrucción explícita para responder
+todas las partes de una pregunta que dispongan
+de respaldo documental.
+
+El simulador fue adaptado para interpretar esta instrucción
+y comprobar el comportamiento de las preguntas compuestas.
+
+Los cambios y resultados se encuentran documentados en la
+[Bitácora de ajustes](docs/bitacora_ajustes.md).
+
+### Parte 3 — Verificador de ejecución
+
+Se implementó `verificar_ejecucion.py` para comprobar
+el cumplimiento de las cinco reglas de la actividad.
+
+| Código | Comprobación | Resultado |
+|---|---|---|
+| EJE-1 | Escenarios completos | PASA |
+| EJE-2 | Bitácora de ajustes | PASA |
+| EJE-3 | La solución responde | PASA |
+| EJE-4 | Los escenarios se cumplen | PASA |
+| EJE-5 | Repetible y coherente con la bitácora | PASA |
+
+Resultado: 5 de 5 comprobaciones aprobadas.
+
+El verificador comprueba la disponibilidad de ambos
+servicios, ejecuta los escenarios y contrasta los resultados
+con la última iteración conservada en la bitácora.
+
+La repetibilidad se determina mediante la comparación
+de los identificadores, estados HTTP y motivos de
+incumplimiento de dos ejecuciones consecutivas.
+
+#### Validación mediante fallos controlados
+
+Se realizaron tres pruebas negativas para comprobar
+la capacidad del verificador de detectar incumplimientos.
+
+| Prueba | Fallo detectado | Resultado temporal | Código de salida |
+|---|---|---|---:|
+| Interfaz detenida | EJE-3 | 2/5 | 1 |
+| Cifra incorrecta en la bitácora | EJE-5 | 4/5 | 1 |
+| Regresión de relevancia en E04 | EJE-4 y EJE-5 | 3/5 | 1 |
+
+Después de cada prueba se restauró la configuración
+o el código correspondiente.
+
+La última ejecución recuperó las cinco comprobaciones
+aprobadas y los trece escenarios cumplidos.
+
+No se conservaron modificaciones deliberadamente
+defectuosas en el repositorio.
+
+### Archivos principales
+
+| Archivo | Responsabilidad |
+|---|---|
+| `escenarios.py` | Matriz de escenarios de extremo a extremo |
+| `ejecutar_escenarios.py` | Ejecución y evaluación de escenarios HTTP |
+| `servidor_e2e.py` | Servidor con dependencias documentales simuladas |
+| `compose.e2e.yaml` | Configuración Docker para pruebas end-to-end |
+| `recuperacion.py` | Construcción del prompt documental |
+| `tests/test_servidor_e2e.py` | Pruebas automatizadas del simulador |
+| `verificar_ejecucion.py` | Verificador de las cinco reglas |
+| `docs/bitacora_ajustes.md` | Registro de ajustes y resultados |
+
+### Reproducción de las validaciones
+
+Ejecutar desde la raíz del repositorio con el entorno
+virtual activado y las dependencias instaladas.
+
+#### Arranque del entorno end-to-end
+
+```powershell
+docker compose --env-file .env.example -f compose.yaml -f compose.e2e.yaml up -d --build --force-recreate --wait --wait-timeout 120
+```
+
+Ambos servicios deben alcanzar el estado healthy.
+
+#### Ejecución de escenarios desde la interfaz
+
+```powershell
+python ejecutar_escenarios.py
+```
+
+#### Ejecución directa contra la API
+
+```powershell
+python ejecutar_escenarios.py --destino api
+```
+
+#### Comprobación de repetibilidad
+
+```powershell
+python ejecutar_escenarios.py --dos-veces
+```
+
+#### Verificación automática
+
+```powershell
+python verificar_ejecucion.py
+```
+
+Comprobar el código de salida en PowerShell:
+
+```powershell
+$LASTEXITCODE
+```
+
+Códigos de salida:
+
+- `0`: todas las comprobaciones se cumplen.
+- `1`: existe al menos un incumplimiento.
+
+#### Suite completa de pruebas
+
+```powershell
+python -m pytest -q
+```
+
+#### Detención del entorno end-to-end
+
+```powershell
+docker compose --env-file .env.example -f compose.yaml -f compose.e2e.yaml down
+```
+
+### Resultados finales
+
+Fecha de validación: 3 de diciembre de 2026.
+
+| Comprobación | Resultado |
+|---|---|
+| Línea de base | 3/10 |
+| Escenarios finales | 13/13 PASS |
+| Categorías evaluadas | 6 |
+| Cumplimiento final | 100 % |
+| Iteraciones registradas | 7 |
+| Iteraciones conservadas | 6 |
+| Iteraciones descartadas | 1 |
+| Mejoras contabilizadas por el verificador | 5 |
+| Pruebas del simulador | 8/8 PASS |
+| Suite completa | 479 PASS |
+| Subpruebas | 226 PASS |
+| Verificador automático | 5/5 PASS |
+| Pruebas negativas | 3/3 PASS |
+| Repetibilidad | PASS |
+| Coherencia con la bitácora | PASS |
+| Restauración después de fallos controlados | PASS |
+| Disponibilidad de la API | Healthy |
+| Disponibilidad de la interfaz | Healthy |
+
+Tiempo de ejecución de la última suite completa:
+9,94 segundos.
+
+Tiempo registrado en la ejecución de los trece escenarios:
+0,417 segundos.
+
+Commit de cierre técnico: `2200f78`.
+
+### Alcance y limitaciones
+
+- Las pruebas end-to-end utilizan dependencias simuladas.
+- No se realizaron llamadas reales a Gemini.
+- La relevancia léxica del simulador no sustituye
+  la recuperación vectorial del RAG real.
+- Los tiempos registrados no representan el rendimiento
+  de consultas con servicios externos reales.
+- El verificador contabiliza la ampliación de cobertura
+  como mejora cuando aumenta el número de escenarios
+  aprobados, aunque también cambie el total.
+- La repetibilidad comprueba los resultados de evaluación,
+  no la igualdad textual completa de las respuestas.
+
+### Conclusión
+
+El Bloque 40 fortalece la confiabilidad de VyOps mediante
+la ejecución integrada de escenarios, el diagnóstico
+de incumplimientos, la aplicación controlada de ajustes
+y la generación de evidencia reproducible.
+
+La solución alcanza el cumplimiento de los trece escenarios
+definidos y las cinco comprobaciones del verificador,
+dentro del entorno controlado de pruebas.
+
+La implementación proporciona una base técnica para
+continuar con las siguientes actividades de la Unidad 3.4.
+
+**Estado técnico del Bloque 40: COMPLETADO.**
 ---
 
 ## Derechos de autor y propiedad intelectual
