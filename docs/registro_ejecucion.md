@@ -5,8 +5,8 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha (UTC) | 2026-12-03 19:51:29 |
-| Commit del código | b986551 (con cambios sin confirmar) |
+| Fecha (UTC) | 2026-12-04 16:43:59 |
+| Commit del código | f9ea0ef (sin cambios) |
 | Python | 3.13.10 |
 | Imágenes | vyops:0.4 (healthy), sha256:c1692a6ef6364bffe47c83c2b5c7209e1a8949b72d5b77e7f963d234f5697c5e (healthy) |
 
@@ -72,5 +72,6 @@ con múltiples usuarios concurrentes.
 
 ## Siguiente paso
 
-Regenerar el registro de ejecución y comprobar que las tres
-secciones manuales se conservan sin modificaciones.
+Validar el contrato del modelo real de Gemini mediante
+credenciales válidas y una ejecución controlada de sus
+tres pruebas, sin utilizar el componente de respaldo.
