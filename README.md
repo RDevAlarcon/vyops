@@ -4598,6 +4598,170 @@ La implementación proporciona una base técnica para
 continuar con las siguientes actividades de la Unidad 3.4.
 
 **Estado técnico del Bloque 40: COMPLETADO.**
+
+## Bloque 41 — Registro de la evidencia de ejecución completa
+
+### Objetivo
+
+Generar, documentar y verificar la evidencia reproducible
+de la ejecución completa de VyOps, identificando el estado
+del código, los componentes utilizados, los resultados
+obtenidos y las limitaciones de la ejecución.
+
+### Parte 1 — Generador del registro de ejecución
+
+Se implementó `registrar_ejecucion.py` para generar
+automáticamente el archivo `docs/registro_ejecucion.md`.
+
+El registro incluye:
+
+- Fecha de ejecución en UTC.
+- Commit del código y estado del repositorio.
+- Versión de Python.
+- Imágenes y estado de los contenedores.
+- Componentes reales, simulados y de respaldo.
+- Resultados de los escenarios de extremo a extremo.
+- Resultados de las pruebas automáticas.
+- Resumen de la bitácora de ajustes.
+
+La generación conserva las tres secciones manuales:
+
+- Qué se observó.
+- Qué no se probó.
+- Siguiente paso.
+
+Se incorporó la detección de secretos antes de escribir
+el documento, reutilizando el mecanismo existente de VyOps.
+
+### Parte 2 — Componente de respaldo
+
+Se implementó un componente de respaldo temporal para
+la generación de respuestas cuando el modelo real de
+Gemini no está disponible por falta de credenciales.
+
+Los modos disponibles son:
+
+| Modo | Componente |
+|---|---|
+| Simulado | ModeloSimulado |
+| Real | ModeloReal |
+| Respaldo | ModeloRespaldo |
+
+El respaldo requiere autorización explícita mediante
+las variables MODELO=real y PERMITIR_RESPALDO=1.
+
+El endpoint `/salud` permite identificar el modelo activo.
+
+Cuando el modelo real no está disponible y el respaldo
+no está autorizado, el servicio responde con HTTP 503.
+
+El componente de respaldo conserva el contrato de
+generación y el comportamiento de abstención cuando
+no existe evidencia documental.
+
+Su activación, funcionamiento y condición de retiro
+están documentados en `docs/respaldos.md`.
+
+### Parte 3 — Verificación del registro
+
+Se implementó `verificar_registro.py` para comprobar
+la estructura y coherencia de la evidencia generada.
+
+| ID | Comprobación | Resultado |
+|---|---|---|
+| REG-1 | Estructura del registro | PASS |
+| REG-2 | Secciones manuales completas | PASS |
+| REG-3 | Vigencia del commit | PASS |
+| REG-4 | Coherencia de las cifras | PASS |
+| REG-5 | Declaración del respaldo | PASS |
+| REG-6 | Ausencia de valores con forma de secreto | PASS |
+
+### Pruebas negativas
+
+Se realizaron cinco pruebas controladas para comprobar
+que el verificador rechaza registros incorrectos.
+
+| Prueba | Regla | Resultado |
+|---|---|---|
+| Secciones manuales incompletas | REG-2 | PASS |
+| Código modificado después del registro | REG-3 | PASS |
+| Cifras incoherentes con la tabla | REG-4 | PASS |
+| Ejecución con cambios sin confirmar | REG-3 | PASS |
+| Secreto ficticio en el registro | REG-6 | PASS |
+
+Después de cada prueba se restauró el estado original
+y se comprobó nuevamente el resultado de 6 de 6.
+
+No se incorporaron las modificaciones temporales
+al código definitivo del proyecto.
+
+### Resultados consolidados
+
+| Indicador | Resultado |
+|---|---|
+| Escenarios de extremo a extremo | 13/13 |
+| Categorías de escenarios | 6 |
+| Iteraciones de ajuste | 7 |
+| Iteraciones conservadas | 6 |
+| Mejoras conservadas contabilizadas por el verificador | 5 |
+| Pruebas automáticas aprobadas | 495 |
+| Pruebas automáticas fallidas | 0 |
+| Pruebas omitidas | 3 |
+| Subpruebas aprobadas | 226 |
+| Verificador de ejecución | 5/5 |
+| Verificador del registro | 6/6 |
+| Pruebas negativas del registro | 5/5 |
+
+### Reproducción de la evidencia
+
+Desde la raíz del proyecto, con el entorno virtual activo
+y la composición de servicios levantada:
+
+    python verificar_ejecucion.py
+    python registrar_ejecucion.py
+    python verificar_registro.py
+
+### Evidencias y archivos asociados
+
+- `registrar_ejecucion.py`
+- `verificar_ejecucion.py`
+- `verificar_registro.py`
+- `escenarios.py`
+- `docs/registro_ejecucion.md`
+- `docs/bitacora_ajustes.md`
+- `docs/respaldos.md`
+- `servicio/modelo_simulado.py`
+- `servicio/respaldo.py`
+- `tests/parciales/test_respaldo.py`
+
+### Limitaciones declaradas
+
+- La interfaz web y la API se ejecutaron mediante
+  contenedores reales.
+- La recuperación documental y el corpus fueron simulados.
+- La generación utilizó el componente de respaldo.
+- No se validó la recuperación vectorial real con ChromaDB
+  y embeddings de Gemini durante esta ejecución.
+- No se validó el contrato del modelo real de Gemini.
+- Las tres pruebas del contrato real fueron omitidas.
+- La futura validación del modelo real requiere credenciales
+  válidas y adaptar la configuración de aislamiento de
+  dichas pruebas.
+- No se evaluó la concurrencia de múltiples usuarios.
+- El verificador comprueba la coherencia formal del registro,
+  pero no garantiza la veracidad de las afirmaciones manuales.
+
+### Estado del bloque
+
+Implementación y validación técnica completadas.
+
+Verificador de ejecución: 5 de 5.
+
+Verificador del registro: 6 de 6.
+
+Pruebas negativas: 5 de 5.
+
+**Estado técnico del Bloque 41: COMPLETADO.**
 ---
 
 ## Derechos de autor y propiedad intelectual
