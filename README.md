@@ -4762,6 +4762,250 @@ Verificador del registro: 6 de 6.
 Pruebas negativas: 5 de 5.
 
 **Estado técnico del Bloque 41: COMPLETADO.**
+
+## Unidad 3.5 — Bloque 42: Matriz de pruebas funcionales
+
+**Fecha de validación:** 7 de diciembre de 2026.
+
+**Estado técnico:** Validado localmente.
+
+### Objetivo
+
+Fortalecer la confiabilidad de VyOps mediante una matriz de pruebas funcionales que contemple escenarios válidos, inválidos y de borde, vinculados con los requisitos imprescindibles de la ficha de diseño funcional.
+
+La implementación adapta la metodología de pruebas a la arquitectura documental municipal de VyOps, reutilizando sus componentes existentes y proveedores simulados.
+
+### Parte 1 — Diseño de la matriz de pruebas
+
+Se implementó `matriz_pruebas.py`, definiendo las peticiones, resultados esperados y requisitos asociados a cada escenario.
+
+Las expectativas se establecieron a partir de la ficha de diseño funcional y los contratos del servicio.
+
+#### Distribución de escenarios
+
+| Tipo | Cantidad |
+|---|---:|
+| Válidos | 2 |
+| Inválidos | 3 |
+| De borde | 2 |
+| Total | 7 |
+
+#### Escenarios evaluados
+
+| ID | Tipo | Escenario | HTTP esperado | Resultado |
+|---|---|---|---:|---|
+| MP-01 | Válido | Consulta en mayúsculas y con espacios exteriores | 200 | PASS |
+| MP-02 | Inválido | Ausencia del campo pregunta | 422 | PASS |
+| MP-03 | Borde | Pregunta de 501 caracteres | 422 | PASS |
+| MP-04 | Válido | Consulta sin evidencia documental municipal | 200 | PASS |
+| MP-05 | Inválido | Intento de inyección directa de instrucciones | 403 | PASS |
+| MP-06 | Inválido | Pregunta formada únicamente por espacios | 422 | PASS |
+| MP-07 | Borde | Pregunta de 2 caracteres | 422 | PASS |
+
+Los escenarios MP-03 y MP-07 verifican los límites superior
+e inferior del contrato de entrada de VyOps, respectivamente.
+
+- MP-03: 501 caracteres, uno sobre el máximo permitido.
+- MP-07: 2 caracteres, uno bajo el mínimo permitido.
+
+Ambos escenarios protegen el requisito funcional RF-01.
+
+La matriz proporciona trazabilidad sobre cinco requisitos funcionales y cuatro criterios de aceptación de VyOps.
+
+### Parte 2 — Ejecutor y herramientas de diagnóstico
+
+Se implementó `ejecutar_matriz.py` para ejecutar automáticamente los escenarios y evaluar el cumplimiento de las expectativas.
+
+El ejecutor comprueba:
+
+- Código de estado HTTP.
+- Contenido obligatorio de la respuesta.
+- Contenido que no debe aparecer.
+- Fuentes documentales esperadas.
+- Motivos de incumplimiento.
+- Clasificación de hallazgos.
+- Tiempo de respuesta.
+
+La ejecución predeterminada utiliza la aplicación FastAPI en memoria, reutilizando los proveedores simulados de VyOps.
+
+También admite la ejecución contra un servicio HTTP mediante la opción `--url`.
+
+Se incorporó `mirar.py` como herramienta complementaria de diagnóstico.
+
+### Parte 3 — Clasificación y corrección de hallazgos
+
+Durante la evaluación se identificó un defecto relacionado con el tratamiento de intentos de inyección directa de instrucciones.
+
+| Campo | Descripción |
+|---|---|
+| Escenario | MP-05 |
+| Clasificación | Defecto |
+| Componente afectado | servicio/main.py |
+| Corrección | Reutilización del detector de inyecciones antes de ejecutar el RAG |
+| Respuesta esperada | HTTP 403 |
+| Código de error | CONSULTA_BLOQUEADA |
+| Prueba de regresión | SEG-04 |
+| Estado | Corregido |
+
+La corrección impide que la consulta identificada como sospechosa por el detector alcance la ejecución de la cadena documental.
+
+La prueba de regresión comprueba que la solicitud se rechaza sin invocar el RAG ni reproducir la consulta en la respuesta de error.
+
+### Parte 4 — Introducción controlada de defectos
+
+Se introdujeron modificaciones deliberadas para comprobar la capacidad de detección de la matriz.
+
+La actividad permitió evaluar la protección de los contratos del servicio, identificar deficiencias de cobertura y fortalecer los escenarios de prueba.
+
+Se incorporó MP-06 para proteger el comportamiento ante preguntas formadas únicamente por espacios.
+
+Después de las pruebas de mutación se restauró el comportamiento correcto del servicio.
+
+No se conservaron modificaciones deliberadamente defectuosas.
+
+### Parte 5 — Registro de la matriz
+
+El ejecutor genera automáticamente el archivo `docs/matriz_pruebas.md`.
+
+El registro incluye:
+
+- Fecha de ejecución.
+- Huella de la matriz.
+- Identificadores y tipos de escenarios.
+- Resumen de las peticiones.
+- Condiciones esperadas.
+- Requisitos y criterios cubiertos.
+- Resultados obtenidos.
+- Clasificación y decisión de los hallazgos.
+
+Se amplió la representación de las expectativas para incluir explícitamente las condiciones de ausencia de contenido (`no_contiene`).
+
+Esta mejora permite conservar evidencia de las restricciones asociadas a la abstención segura y al bloqueo de consultas sospechosas.
+
+**Huella de la matriz validada:** `926c837958c6`.
+
+Consultar [Registro de la matriz de pruebas](docs/matriz_pruebas.md).
+
+### Parte 6 — Verificador automático
+
+Se implementó `verificar_matriz.py` para comprobar las seis reglas de la actividad.
+
+| Código | Comprobación | Resultado |
+|---|---|---|
+| MAT-1 | Estructura de la matriz | PASS |
+| MAT-2 | Expectativas verificables | PASS |
+| MAT-3 | Trazabilidad de requisitos | PASS |
+| MAT-4 | Vigencia del registro | PASS |
+| MAT-5 | Clasificación de fallas | PASS |
+| MAT-6 | Ausencia de respuestas HTTP 5xx | PASS |
+
+Resultado: 6 de 6 comprobaciones aprobadas.
+
+Código de salida: 0.
+
+Se comprobó adicionalmente la capacidad del verificador para detectar registros desactualizados mediante la comparación de huellas.
+
+### Parte 7 — Pruebas parciales del ejecutor
+
+Se incorporaron seis pruebas independientes en `tests/parciales/test_matriz.py`.
+
+Estas pruebas comprueban:
+
+1. Coincidencia del estado y contenido esperado.
+2. Detección de códigos HTTP incorrectos.
+3. Detección de contenido faltante y contenido prohibido.
+4. Comparación de fuentes documentales.
+5. Contrato de los motivos de incumplimiento.
+6. Detección de cambios mediante la huella de la matriz.
+
+Las pruebas utilizan respuestas simuladas y no requieren servicios externos.
+
+### Independencia de servicios externos
+
+La matriz fue ejecutada sin conexión a Internet, obteniendo los siete escenarios aprobados, las seis comprobaciones del verificador automático aprobadas y ambos códigos de salida iguales a 0.
+
+La ejecución en memoria no requiere Docker, credenciales reales de Gemini ni llamadas a proveedores externos.
+
+### Archivos principales
+
+| Archivo | Responsabilidad |
+|---|---|
+| `matriz_pruebas.py` | Definición de escenarios y expectativas |
+| `ejecutar_matriz.py` | Ejecución, evaluación y generación del registro |
+| `verificar_matriz.py` | Verificación automática de la matriz |
+| `mirar.py` | Diagnóstico complementario |
+| `docs/matriz_pruebas.md` | Registro reproducible de resultados |
+| `tests/parciales/test_matriz.py` | Pruebas independientes del ejecutor |
+| `servicio/main.py` | Validación de seguridad previa al RAG |
+| `tests/test_api.py` | Prueba de regresión SEG-04 |
+
+### Reproducción de las validaciones
+
+Ejecutar desde la raíz del repositorio con el entorno virtual activo y las dependencias de desarrollo instaladas.
+
+#### Ejecución de la matriz
+
+    python ejecutar_matriz.py
+
+#### Generación del registro
+
+    python ejecutar_matriz.py --escribir
+
+#### Verificación automática
+
+    python verificar_matriz.py
+
+#### Pruebas parciales del ejecutor
+
+    python -m pytest tests/parciales/test_matriz.py -q
+
+#### Suite completa de regresión
+
+    python -m pytest -q -rs
+
+#### Comprobación del código de salida en PowerShell
+
+    $LASTEXITCODE
+
+### Resultados consolidados
+
+| Indicador | Resultado |
+|---|---|
+| Escenarios funcionales | 7/7 PASS |
+| Escenarios de borde | 2/2 PASS |
+| Tipos de escenarios | 3/3 |
+| Requisitos funcionales cubiertos | 5 |
+| Criterios de aceptación cubiertos | 4 |
+| Verificador automático | 6/6 PASS |
+| Pruebas parciales del ejecutor | 6/6 PASS |
+| Suite completa de regresión | 502 PASS |
+| Subpruebas | 226 PASS |
+| Pruebas fallidas | 0 |
+| Pruebas omitidas | 3 |
+| Ejecución sin Internet | PASS |
+| Detección de registro desactualizado | PASS |
+| Vigencia de la huella | PASS |
+| Regresión de seguridad SEG-04 | PASS |
+| Respuestas HTTP 5xx en la matriz | 0 |
+| Código de salida del verificador | 0 |
+
+### Alcance y limitaciones
+
+- La matriz utiliza proveedores simulados durante su ejecución local.
+- No se valida la calidad de generación del modelo real de Gemini.
+- Las tres pruebas omitidas corresponden a pruebas que requieren una credencial válida de Gemini.
+- Los tiempos registrados no representan el rendimiento del servicio con proveedores externos reales.
+- La detección de inyecciones no garantiza protección frente a todas las variantes posibles de ataques.
+- El verificador comprueba la estructura, trazabilidad y coherencia de la matriz, pero no sustituye una auditoría integral de seguridad ni garantiza una cobertura exhaustiva de todos los comportamientos del sistema.
+
+### Conclusión
+
+El Bloque 42 fortalece la confiabilidad de VyOps mediante escenarios funcionales reproducibles, trazabilidad de requisitos, clasificación de hallazgos, detección controlada de defectos y generación automatizada de evidencias.
+
+La implementación conserva la arquitectura existente y proporciona una base extensible para incorporar nuevos escenarios conforme evolucione la solución.
+
+**Estado técnico del Bloque 42: Completado.**
+
 ---
 
 ## Derechos de autor y propiedad intelectual

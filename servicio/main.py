@@ -25,7 +25,7 @@ from servicio.esquemas import (
     Salud,
     ErrorRespuesta,
 )
-
+from inyeccion_prompt import detectar_inyeccion
 
 app = FastAPI(
     title="VyOps API",
@@ -111,6 +111,10 @@ def salud() -> Salud | JSONResponse:
     tags=["consultas"],
     summary="Consultar el corpus documental municipal",
     responses={
+        403: {
+            "model": ErrorRespuesta,
+            "description": "Consulta bloqueada por seguridad.",
+        },
         422: {
             "model": ErrorRespuesta,
             "description": "La solicitud contiene datos inválidos.",
@@ -125,6 +129,19 @@ def salud() -> Salud | JSONResponse:
         },
     },
 )
-def consultar(consulta: Consulta) -> Respuesta:
-    """Responde una pregunta documental e identifica sus fuentes."""
+def consultar(consulta: Consulta) -> Respuesta | JSONResponse:
+    """Responde consultas documentales previamente validadas."""
+
+    # Rechaza instrucciones sospechosas antes de ejecutar
+    # la lógica documental o invocar el modelo.
+    if detectar_inyeccion(consulta.pregunta):
+        return JSONResponse(
+            status_code=403,
+            content=ErrorRespuesta(
+                codigo="CONSULTA_BLOQUEADA",
+                mensaje="Consulta bloqueada por seguridad.",
+                detalles=[],
+            ).model_dump(),
+        )
+
     return Respuesta(**logica.responder(consulta.pregunta))
