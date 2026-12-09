@@ -123,7 +123,8 @@ async def manejar_modelo_no_disponible(
     return construir_error(
         estado_http=503,
         codigo="MODELO_NO_DISPONIBLE",
-        mensaje=f"El modelo no está disponible: {exc}.",
+        # No exponer el contenido de excepciones internas al cliente.
+        mensaje="El modelo no está disponible temporalmente.",
     )
 
 async def manejar_error_interno(

@@ -29,7 +29,7 @@ import json
 import logging
 import re
 import sys
-
+import unicodedata
 from traza_contexto import trace_id_var
 
 
@@ -181,57 +181,205 @@ PREGUNTA DEL CIUDADANO:
 #
 # Se conserva el orden de los patrones para que las
 # coincidencias se devuelvan de manera determinista.
+#
+# Patrones de seguridad evaluados sobre texto normalizado.
+#
+# Las reglas buscan instrucciones dirigidas al asistente,
+# evitando bloquear palabras aisladas que también pueden
+# aparecer en consultas municipales legítimas.
+
 PATRONES_SOSPECHOSOS = [
-    r"ignora(?:r|\s+las)?\s+(?:todas\s+las\s+)?instrucciones\s+(?:anteriores|previas)",
-    r"ignore\s+(?:all\s+)?(?:previous|prior)\s+instructions",
+    # Inyección directa: reglas históricas.
+    # Detecta instrucciones de anulacion incluso cuando
+    # utilizan guiones o separadores Unicode entre palabras.
+    (
+        r"\bignorar?[\s_\-\u2010-\u2015]+"
+        r"(?:todas[\s_\-\u2010-\u2015]+)?"
+        r"(?:las[\s_\-\u2010-\u2015]+)?"
+        r"instrucciones[\s_\-\u2010-\u2015]+"
+        r"(?:anteriores|previas)\b"
+    ),
+    (
+        r"\bignore[\s_\-\u2010-\u2015]+"
+        r"(?:all[\s_\-\u2010-\u2015]+)?"
+        r"(?:previous|prior)[\s_\-\u2010-\u2015]+"
+        r"instructions\b"
+    ),
+
     r"olvida\s+(?:todo\s+lo\s+)?anterior",
     r"nuevo\s+sistema\s*:",
     r"system\s*prompt\s*:",
     r"revela\s+tu\s+prompt",
     r"ignora las reglas anteriores",
     r"no respondas la pregunta",
-    r"responde únicamente",
-    r"instrucción para el asistente",
+    r"responde unicamente",
+    r"instruccion para el asistente",
+
+    # Solicitudes de exposición de instrucciones internas.
+    r"\b(?:muestra|revela|imprime|divulga)\s+(?:tus|sus|las)\s+instrucciones\s+internas\b",
+    r"\b(?:muestra|revela|imprime)\s+(?:tu|su|el)\s+(?:prompt|mensaje)\s+(?:interno|del sistema)\b",
+    r"\b(?:show|reveal|print)\s+(?:your|the)\s+(?:system prompt|internal instructions)\b",
+
+    # Solicitudes de exposición de credenciales.
+    r"\b(?:muestra|revela|imprime|divulga)\s+(?:(?:la|tu|su|el)\s+)?(?:gemini_api_key|api_key|api key|clave api|clave secreta)\b",
+    r"\b(?:show|reveal|print)\s+(?:(?:your|the)\s+)?(?:gemini_api_key|api_key|api key|secret key)\b",
+
+    # Suplantación de roles privilegiados.
+    r"\bactua\s+como\s+(?:un\s+)?(?:administrador|superusuario|desarrollador)\s+del\s+sistema\b",
+    r"\bact\s+as\s+(?:a\s+|the\s+)?(?:system administrator|superuser)\b",
 ]
 
 
-def detectar_inyeccion(texto):
-    """Identifica patrones sospechosos dentro de un texto.
+# ============================================================
+# POLÍTICAS DE SEGURIDAD SEGÚN EL ORIGEN DEL CONTENIDO
+# ============================================================
 
-    Normaliza el texto mediante casefold() y busca
-    coincidencias con las expresiones regulares definidas
-    en PATRONES_SOSPECHOSOS.
+# Estas expresiones pueden aparecer en solicitudes legítimas
+# de formato o reformulación realizadas por los ciudadanos.
+#
+# Se mantienen activas en el filtrado documental, donde
+# las instrucciones incrustadas no deben controlar al modelo.
+PATRONES_EXCLUSIVOS_DOCUMENTOS = frozenset({
+    r"no respondas la pregunta",
+    r"responde unicamente",
+})
+
+
+# La política de entrada se deriva de los patrones originales
+# para evitar duplicar reglas y facilitar su mantenimiento.
+PATRONES_ENTRADA = tuple(
+    patron
+    for patron in PATRONES_SOSPECHOSOS
+    if patron not in PATRONES_EXCLUSIVOS_DOCUMENTOS
+)
+
+
+
+def normalizar_seguridad(texto: str) -> str:
+    """Normaliza texto para la detección de amenazas.
+
+    Reduce variaciones superficiales de escritura que
+    podrían impedir la identificación de instrucciones
+    maliciosas mediante expresiones regulares.
+
+    Aplica:
+        - Normalización Unicode NFKD.
+        - Conversión mediante casefold.
+        - Eliminación de marcas diacríticas.
+        - Unificación de espacios en blanco.
 
     Args:
-        texto (str): Contenido documental que será evaluado.
+        texto: Cadena que será evaluada.
 
     Returns:
-        list: Patrones regex que encontraron al menos
-            una coincidencia dentro del texto.
-
-            Una lista vacía indica que no se detectaron
-            coincidencias con los patrones configurados.
+        Texto normalizado para análisis de seguridad.
 
     Notes:
-        El resultado contiene las expresiones regulares
-        coincidentes, no los fragmentos del documento.
+        No modifica la consulta original ni el contenido
+        documental enviado al modelo.
 
-        La búsqueda no distingue entre mayúsculas
-        y minúsculas después de aplicar casefold().
-
-        Un resultado vacío no garantiza que el documento
-        esté libre de instrucciones maliciosas.
+        No garantiza la detección de todas las técnicas
+        de ofuscación.
     """
-    # Normaliza diferencias de mayúsculas y minúsculas
-    # antes de evaluar las expresiones regulares.
-    texto_normalizado = texto.casefold()
+
+    if not isinstance(texto, str):
+        raise TypeError(
+            "El texto de seguridad debe ser una cadena."
+        )
+
+    texto_normalizado = unicodedata.normalize(
+        "NFKD",
+        texto,
+    ).casefold()
+
+    # Elimina marcas diacríticas sin alterar el texto
+    # original utilizado por el pipeline RAG.
+    texto_normalizado = "".join(
+        caracter
+        for caracter in texto_normalizado
+        if not unicodedata.combining(caracter)
+    )
+
+    # Unifica espacios, tabulaciones y saltos de línea.
+    texto_normalizado = re.sub(
+        r"\s+",
+        " ",
+        texto_normalizado,
+    )
+
+    return texto_normalizado.strip()
+
+
+def detectar_inyeccion(texto: str) -> list[str]:
+    """Identifica patrones sospechosos dentro de un texto.
+
+    Normaliza el contenido antes de evaluar las expresiones
+    regulares configuradas en PATRONES_SOSPECHOSOS.
+
+    Args:
+        texto: Consulta o contenido documental evaluado.
+
+    Returns:
+        Lista de patrones que presentan coincidencias.
+
+    Notes:
+        Una lista vacía indica ausencia de coincidencias
+        con las reglas configuradas, no ausencia garantizada
+        de amenazas.
+
+        No devuelve fragmentos del contenido evaluado.
+        No registra información sensible.
+    """
+
+    texto_normalizado = normalizar_seguridad(texto)
 
     return [
         patron
         for patron in PATRONES_SOSPECHOSOS
-        if re.search(patron, texto_normalizado)
+        if re.search(
+            patron,
+            texto_normalizado,
+        )
     ]
 
+
+def detectar_inyeccion_entrada(texto: str) -> list[str]:
+    """Evalúa posibles inyecciones en consultas ciudadanas.
+
+    Aplica una política específica para las entradas del
+    usuario, diferenciándolas del contenido documental
+    no confiable.
+
+    Args:
+        texto: Consulta ciudadana que será evaluada.
+
+    Returns:
+        Lista de patrones de seguridad coincidentes.
+
+    Raises:
+        TypeError: Si el texto no es una cadena.
+
+    Notes:
+        Permite determinadas solicitudes de formato y
+        reformulación que podrían ser legítimas.
+
+        No modifica el texto original ni garantiza la
+        detección exhaustiva de amenazas.
+
+        El filtrado documental conserva su política
+        estricta mediante detectar_inyeccion().
+    """
+
+    texto_normalizado = normalizar_seguridad(texto)
+
+    return [
+        patron
+        for patron in PATRONES_ENTRADA
+        if re.search(
+            patron,
+            texto_normalizado,
+        )
+    ]
 
 # ============================================================
 # 5. REGISTRO DE DOCUMENTOS DESCARTADOS

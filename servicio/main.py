@@ -25,7 +25,7 @@ from servicio.esquemas import (
     Salud,
     ErrorRespuesta,
 )
-from inyeccion_prompt import detectar_inyeccion
+from inyeccion_prompt import detectar_inyeccion_entrada
 
 app = FastAPI(
     title="VyOps API",
@@ -89,7 +89,8 @@ def salud() -> Salud | JSONResponse:
             content={
                 "estado": "error",
                 "modelo_activo": "ninguno",
-                "motivo": str(error),
+                # Mantener un mensaje público sin detalles internos.
+                "motivo": "El modelo no está disponible temporalmente.",
             },
         )
 
@@ -134,7 +135,7 @@ def consultar(consulta: Consulta) -> Respuesta | JSONResponse:
 
     # Rechaza instrucciones sospechosas antes de ejecutar
     # la lógica documental o invocar el modelo.
-    if detectar_inyeccion(consulta.pregunta):
+    if detectar_inyeccion_entrada(consulta.pregunta):
         return JSONResponse(
             status_code=403,
             content=ErrorRespuesta(

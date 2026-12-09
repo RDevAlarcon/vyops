@@ -44,6 +44,7 @@ from inyeccion_prompt import filtrar_documentos_langchain
 
 from servicio.contratos import Fragmento, exigir
 from servicio.respaldo import ModeloReal
+from servicio.seguridad import limpiar_salida
 
 def extraer_consumo(respuesta_modelo):
     """Normaliza los metadatos de consumo de una respuesta LangChain.
@@ -425,6 +426,54 @@ def ejecutar_rag_medido(pregunta, k=5, modelo=None):
         costo_embedding = costos["embedding_usd"]
         costo_total = costo_generacion + costo_embedding
 
+
+        # Aplica una segunda barrera de seguridad sobre la
+        # respuesta generada antes de validar sus citas.
+        #
+        # Si se detecta contenido comprometido, se sustituye
+        # la respuesta completa por el marcador de abstención
+        # reconocido por el pipeline.
+        #
+        # Los riesgos contienen exclusivamente códigos de
+        # clasificación, nunca el contenido sensible.
+        with medir(tiempos, "seguridad_salida"):
+            respuesta, riesgos_salida = limpiar_salida(
+                respuesta
+            )
+
+        # Registra la ejecución de la protección de salida
+        # sin almacenar el contenido generado por el modelo.
+        logger.info(
+            "seguridad_salida_evaluada",
+            extra={
+                "trace_id": trace_id,
+                "extra_data": {
+                    "n_riesgos": len(riesgos_salida),
+                    "latencia_ms": round(
+                        tiempos["seguridad_salida"] * 1000,
+                        2,
+                    ),
+                },
+            },
+        )
+
+        # Si la protección detectó contenido comprometido,
+        # registra únicamente la cantidad de riesgos y la
+        # acción aplicada.
+        #
+        # Nunca registra la respuesta original, credenciales
+        # ni fragmentos de las instrucciones internas.
+        if riesgos_salida:
+            logger.warning(
+                "salida_sanitizada",
+                extra={
+                    "trace_id": trace_id,
+                    "extra_data": {
+                        "n_riesgos": len(riesgos_salida),
+                        "accion": "respuesta_descartada",
+                    },
+                },
+            )
 
         with medir(tiempos, "validacion_citas"):
             resultado_citas = validar_citas(respuesta, documentos)

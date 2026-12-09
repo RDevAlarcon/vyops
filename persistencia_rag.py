@@ -24,6 +24,7 @@ el índice vectorial de ChromaDB.
 """
 import hashlib
 import json
+import math
 import os
 from datetime import datetime, timezone
 from pathlib import Path
@@ -138,6 +139,7 @@ def sanitizar_fuentes(fuentes):
 
     return resultado
 
+
 def obtener_ruta_registro(ruta=None) -> Path:
     """Resuelve la ubicación del archivo de registros RAG.
 
@@ -174,6 +176,93 @@ def obtener_ruta_registro(ruta=None) -> Path:
 
     # Conserva la compatibilidad con el entorno local.
     return BASE_DIR / "resultados_rag.jsonl"
+
+
+def sanitizar_latencias(tiempos: dict) -> dict:
+    """Conserva exclusivamente las latencias autorizadas.
+
+    Filtra los nombres de etapas mediante una lista
+    explícita de campos permitidos.
+
+    Solo admite valores numéricos finitos y no negativos.
+    Los valores booleanos, cadenas y estructuras
+    adicionales se descartan.
+
+    No modifica el diccionario original.
+    """
+    campos_permitidos = (
+        "recuperacion",
+        "filtrado_seguridad",
+        "prompt",
+        "generacion",
+        "conteo_tokens_embedding",
+        "seguridad_salida",
+        "validacion_citas",
+        "total_rag",
+        "total_completo",
+        "total",
+    )
+
+    if not isinstance(tiempos, dict):
+        return {}
+
+    resultado = {}
+
+    for campo in campos_permitidos:
+        valor = tiempos.get(campo)
+
+        if type(valor) not in (int, float):
+            continue
+
+        if valor < 0:
+            continue
+
+        if type(valor) is float and not math.isfinite(valor):
+            continue
+
+        resultado[campo] = valor
+
+    return resultado
+
+
+def sanitizar_validacion_citas(validacion: dict) -> dict:
+    """Conserva los metadatos autorizados de las citas.
+
+    Admite únicamente el número de citas encontradas,
+    las referencias inválidas y el resultado booleano
+    de la validación de numeración.
+
+    Los campos desconocidos y los valores con tipos
+    incorrectos se excluyen del registro persistente.
+
+    No modifica el diccionario original.
+    """
+    if not isinstance(validacion, dict):
+        return {}
+
+    resultado = {}
+
+    encontradas = validacion.get("citas_encontradas")
+
+    if type(encontradas) is int and encontradas >= 0:
+        resultado["citas_encontradas"] = encontradas
+
+    invalidas = validacion.get("citas_invalidas")
+
+    if isinstance(invalidas, list):
+        resultado["citas_invalidas"] = [
+            cita
+            for cita in invalidas
+            if type(cita) is int and cita >= 0
+        ]
+
+    numeracion = validacion.get("numeracion_valida")
+
+    if type(numeracion) is bool:
+        resultado["numeracion_valida"] = numeracion
+
+    return resultado
+
 
 def guardar_registro_jsonl(
     resultado: dict,
@@ -212,6 +301,8 @@ def guardar_registro_jsonl(
             creación de directorios o escritura.
         TypeError: Si algún valor no puede
             serializarse mediante json.dumps().
+        ValueError: Si las latencias totales obligatorias
+            contienen valores inválidos.
 
     Notes:
         El directorio de destino se crea automáticamente
@@ -232,15 +323,30 @@ def guardar_registro_jsonl(
         ni de la respuesta, aunque sí la longitud
         de la pregunta y otras métricas.
 
-        El diccionario de latencias y la validación
-        de citas se incorporan sin sanitización adicional.
+        Las latencias y la validación de citas se sanitizan
+        mediante campos autorizados y comprobaciones estrictas
+        de tipos antes de construir el registro persistente.
+
+        Las latencias totales deben ser numéricas, finitas
+        y no negativas.
     """
 
     # Resuelve la ubicación del registro respetando
     # la configuración externa y la compatibilidad local.
     ruta = obtener_ruta_registro(ruta)
 
-    tiempos = resultado["tiempos"]
+    # Sanitiza las latencias antes de construir el registro.
+    tiempos = sanitizar_latencias(resultado["tiempos"])
+
+    # Las latencias totales son obligatorias para persistir
+    # un registro de rendimiento válido.
+    if (
+        "total_rag" not in tiempos
+        or "total_completo" not in tiempos
+    ):
+        raise ValueError(
+            "Las latencias totales no son validas."
+        )
 
     # Construye el registro con métricas y metadatos.
     # Los nombres de fuentes y los metadatos de consumo
@@ -267,7 +373,9 @@ def guardar_registro_jsonl(
         "costo_generacion_usd": resultado["costo_generacion_usd"],
         "costo_embedding_usd": resultado["costo_embedding_usd"],
         "costo_total_usd": resultado["costo_total_usd"],
-        "validacion_citas": resultado["validacion_citas"],
+        "validacion_citas": sanitizar_validacion_citas(
+            resultado["validacion_citas"]
+        ),
     }
 
     # Prepara el directorio de destino cuando todavía

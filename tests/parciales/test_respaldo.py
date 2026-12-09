@@ -207,7 +207,14 @@ def test_salud_modelo_no_disponible(cliente, monkeypatch):
 
     assert datos["estado"] == "error"
     assert datos["modelo_activo"] == "ninguno"
-    assert "GEMINI_API_KEY" in datos["motivo"]
+    # El servicio informa su indisponibilidad sin exponer
+    # nombres de variables ni detalles internos de configuración.
+    assert (
+        datos["motivo"]
+        == "El modelo no está disponible temporalmente."
+    )
+
+    assert "GEMINI_API_KEY" not in respuesta.text
 
 
 def test_consulta_modelo_no_disponible(cliente, monkeypatch):
@@ -225,5 +232,12 @@ def test_consulta_modelo_no_disponible(cliente, monkeypatch):
     datos = respuesta.json()
 
     assert datos["codigo"] == "MODELO_NO_DISPONIBLE"
-    assert "GEMINI_API_KEY" in datos["mensaje"]
+    # El error conserva el contrato HTTP sin reproducir
+    # información interna sobre las credenciales del modelo.
+    assert (
+        datos["mensaje"]
+        == "El modelo no está disponible temporalmente."
+    )
+
+    assert "GEMINI_API_KEY" not in respuesta.text
     assert datos["detalles"] == []

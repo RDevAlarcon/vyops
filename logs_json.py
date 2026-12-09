@@ -47,6 +47,8 @@ EVENTOS_PERMITIDOS = frozenset({
     "generacion_iniciada",
     "consumo registrado",
     "generacion_finalizada",
+    "seguridad_salida_evaluada",
+    "salida_sanitizada",
 })
 
 
@@ -63,6 +65,7 @@ CAMPOS_NUMERICOS = frozenset({
     "n_originales",
     "n_aceptados",
     "n_descartados",
+    "n_riesgos",
     "latencia_ms",
     "input_tokens",
     "output_tokens",
@@ -85,7 +88,7 @@ VALORES_TEXTO = {
         MODELO_EMBEDDING,
     }),
     "evento": frozenset({"consumo_llm"}),
-    "accion": frozenset({"generacion_bloqueada"}),
+    "accion": frozenset({"generacion_bloqueada","respuesta_descartada"}),
 }
 
 
