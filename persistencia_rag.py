@@ -197,6 +197,7 @@ def sanitizar_latencias(tiempos: dict) -> dict:
         "generacion",
         "conteo_tokens_embedding",
         "seguridad_salida",
+        "fundamentacion",
         "validacion_citas",
         "total_rag",
         "total_completo",

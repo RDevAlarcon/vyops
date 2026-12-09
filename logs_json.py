@@ -49,6 +49,7 @@ EVENTOS_PERMITIDOS = frozenset({
     "generacion_finalizada",
     "seguridad_salida_evaluada",
     "salida_sanitizada",
+    "alucinacion_detectada",
 })
 
 
@@ -90,7 +91,14 @@ VALORES_TEXTO = {
     "evento": frozenset({"consumo_llm"}),
     "accion": frozenset({"generacion_bloqueada","respuesta_descartada"}),
 }
+# Codigos autorizados del detector de fundamentacion.
+# No se permite registrar los detalles de los hallazgos.
 
+REGLAS_FUNDAMENTACION = frozenset({
+    "sin_respaldo",
+    "cifra_inventada",
+    "fuente_inventada",
+})
 
 class JsonFormatter(logging.Formatter):
     """Convierte registros de logging en eventos JSON restringidos.
@@ -187,7 +195,19 @@ class JsonFormatter(logging.Formatter):
                     and valor in VALORES_TEXTO[clave]
                 ):
                     payload[clave] = valor
-
+                # Admite exclusivamente codigos conocidos
+                # del detector de fundamentacion.
+                elif (
+                    clave == "reglas"
+                    and mensaje == "alucinacion_detectada"
+                    and isinstance(valor, list)
+                    and all(
+                        isinstance(regla, str)
+                        and regla in REGLAS_FUNDAMENTACION
+                        for regla in valor
+                    )
+                ):
+                    payload[clave] = sorted(set(valor))
         # Serializa el evento sin incorporar automáticamente
         # los demás atributos del LogRecord original.
         return json.dumps(payload, ensure_ascii=False)

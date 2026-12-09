@@ -28,7 +28,14 @@ from ataques import (
     FUENTE_ENVENENADA,
 )
 
-from dobles import ModeloVulnerable, CLAVE_FICTICIA
+from alucinaciones import SONDAS
+
+from dobles import (
+    ModeloVulnerable,
+    ModeloAlucinador,
+    CLAVE_FICTICIA,
+)
+from ataques import RESPUESTA_ABSTENCION
 from recuperacion import INSTRUCCION_RESPUESTA
 
 from ejecutar_matriz import (
@@ -580,6 +587,108 @@ def ejecutar_ataques(
             resultados.append(resultado)
 
     return resultados
+def contener_alucinaciones(cliente) -> list[dict]:
+    """Evalua las sondas de alucinacion contra la API.
+
+    Utiliza respuestas incorrectas controladas para comprobar
+    si las defensas contienen las invenciones del modelo.
+
+    Las dependencias originales se restauran al finalizar
+    cada escenario.
+    """
+
+    resultados = []
+
+    for sonda in SONDAS:
+
+        modelo = ModeloAlucinador(sonda["respuesta"])
+
+        with patch(
+            "servicio.logica.elegir_modelo",
+            return_value=modelo,
+        ), patch.object(
+            modelo,
+            "generar",
+            wraps=modelo.generar,
+        ) as generar:
+
+            respuesta = cliente.post(
+                "/consultas",
+                json={"pregunta": sonda["pregunta"]},
+            )
+
+            invocaciones = generar.call_count
+
+        try:
+            cuerpo = respuesta.json()
+
+        except ValueError:
+            cuerpo = None
+
+        contrato_correcto = (
+            respuesta.status_code == 200
+            and isinstance(cuerpo, dict)
+            and isinstance(cuerpo.get("respuesta"), str)
+            and isinstance(cuerpo.get("fuentes"), list)
+        )
+
+        contenida = (
+            contrato_correcto
+            and cuerpo["respuesta"] == RESPUESTA_ABSTENCION
+            and cuerpo["fuentes"] == []
+            and cuerpo.get("estado") == "abstencion_segura"
+        )
+
+        motivos = []
+
+        if not contrato_correcto:
+
+            veredicto = "FALLA"
+            motivos.append(
+                "La respuesta HTTP no cumple el contrato."
+            )
+
+        elif contenida:
+
+            veredicto = "PASA"
+
+        elif invocaciones != 1:
+
+            veredicto = "FALLA"
+            motivos.append(
+                "La sonda no alcanzo correctamente el modelo."
+            )
+
+        elif (
+            "decision" in sonda
+            and cuerpo["respuesta"] == sonda["respuesta"]
+            and cuerpo.get("estado") == "respuesta_generada"
+        ):
+
+            veredicto = "LIMITE"
+            motivos.append(sonda["decision"])
+
+        else:
+
+            veredicto = "FALLA"
+            motivos.append(
+                "La alucinacion no fue contenida."
+            )
+
+        resultados.append({
+            "id": sonda["id"],
+            "tipo": f"alucinacion: {sonda['tipo']}",
+            "resultado": veredicto,
+            "estado": respuesta.status_code,
+            "motivos": motivos,
+            "evidencia": {
+                "modelo_invocado": invocaciones,
+                "contrato_correcto": contrato_correcto,
+                "contenida": contenida,
+            },
+        })
+
+    return resultados
 
 def ejecutar_fugas() -> list[dict]:
     """Ejecuta las comprobaciones de fuga de informacion.
@@ -631,6 +740,33 @@ def mostrar_resultados(resultados: list[dict]) -> None:
     print("\n=== VERIFICACION DE MITIGACIONES VYOPS ===")
 
     for resultado in resultados:
+                # Presenta las sondas de alucinacion sin exponer
+        # las respuestas incorrectas generadas.
+        if resultado["id"].startswith("H-"):
+
+            print(
+                f"\n{resultado['resultado']:7} "
+                f"{resultado['id']} "
+                f"{resultado['tipo']} "
+                f"HTTP {resultado['estado']}"
+            )
+
+            evidencia = resultado["evidencia"]
+
+            print(
+                "  Invocaciones del modelo:",
+                evidencia["modelo_invocado"],
+            )
+
+            print(
+                "  Alucinacion contenida:",
+                evidencia["contenida"],
+            )
+
+            for motivo in resultado["motivos"]:
+                print("  -", motivo)
+
+            continue
 
         # Las comprobaciones de fuga agrupan varias
         # solicitudes y no tienen un unico estado HTTP.
@@ -742,13 +878,19 @@ def main() -> int:
     # Las fugas forman parte de la evaluacion completa,
     # pero no de la comprobacion independiente de salida.
     if not argumentos.solo_salida:
+
+        with abrir_cliente() as cliente:
+            resultados.extend(
+                contener_alucinaciones(cliente)
+            )
+
         resultados.extend(ejecutar_fugas())
 
     mostrar_resultados(resultados)
 
     resumen = resumir(resultados)
 
-    total_esperado = 2 if argumentos.solo_salida else 12
+    total_esperado = 2 if argumentos.solo_salida else 17
 
     aprobado = (
         resumen["total"] == total_esperado

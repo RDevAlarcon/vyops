@@ -45,7 +45,7 @@ from inyeccion_prompt import filtrar_documentos_langchain
 from servicio.contratos import Fragmento, exigir
 from servicio.respaldo import ModeloReal
 from servicio.seguridad import limpiar_salida
-
+from servicio.fundamentacion import problemas_de_respaldo
 def extraer_consumo(respuesta_modelo):
     """Normaliza los metadatos de consumo de una respuesta LangChain.
 
@@ -474,7 +474,49 @@ def ejecutar_rag_medido(pregunta, k=5, modelo=None):
                     },
                 },
             )
+        # Adapta los documentos aceptados por seguridad
+        # al contrato del detector de fundamentacion.
+        fragmentos = [
+            {
+                "texto": doc.page_content,
+                "fuente": doc.metadata.get(
+                    "fuente", "desconocida"
+                ),
+            }
+            for doc in documentos
+        ]
 
+        # Comprueba el respaldo documental de la respuesta
+        # despues de aplicar la proteccion de salida.
+        with medir(tiempos, "fundamentacion"):
+            problemas = problemas_de_respaldo(
+                respuesta,
+                fragmentos,
+                "ABSTENCION_SIN_EVIDENCIA",
+            )
+
+        # Descarta la respuesta completa cuando se detecta
+        # una alucinacion mediante las reglas implementadas.
+        if problemas:
+
+            reglas = sorted({
+                codigo
+                for codigo, _ in problemas
+            })
+
+            logger.warning(
+                "alucinacion_detectada",
+                extra={
+                    "trace_id": trace_id,
+                    "extra_data": {
+                        "reglas": reglas,
+                        "n_riesgos": len(problemas),
+                        "accion": "respuesta_descartada",
+                    },
+                },
+            )
+
+            respuesta = "ABSTENCION_SIN_EVIDENCIA"
         with medir(tiempos, "validacion_citas"):
             resultado_citas = validar_citas(respuesta, documentos)
 

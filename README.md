@@ -5006,6 +5006,341 @@ La implementación conserva la arquitectura existente y proporciona una base ext
 
 **Estado técnico del Bloque 42: Completado.**
 
+## Bloque 43 — Seguridad, fundamentación y matriz de riesgos
+
+**Unidad 3.5 — Mitigaciones verificadas y gestión de riesgos.**
+
+**Fecha de validación:** 9 de diciembre de 2026.
+
+**Estado técnico:** Validado localmente.
+
+### Objetivo
+
+Fortalecer la seguridad, confiabilidad y gobernanza de VyOps mediante defensas verificables, mecanismos de fundamentación documental, identificación de riesgos y generación automatizada de evidencias.
+
+La implementación conserva la arquitectura existente del prototipo municipal y reconoce explícitamente las limitaciones de las mitigaciones implementadas.
+
+### Parte 1 — Seguridad y defensa en profundidad
+
+Se implementaron y verificaron mecanismos de protección en distintas etapas del flujo de procesamiento:
+
+- Detección de inyecciones directas de prompt.
+- Filtrado de documentos recuperados con instrucciones maliciosas.
+- Protección frente a intentos de exposición de instrucciones internas.
+- Detección de posibles credenciales en las respuestas generadas.
+- Sanitización de respuestas comprometidas.
+- Protección de información sensible en registros y persistencia.
+- Manejo controlado de errores HTTP.
+- Evaluación de falsos positivos y posibles falsos negativos.
+
+Las defensas se verificaron mediante modelos simulados, escenarios adversariales y pruebas funcionales reproducibles.
+
+### Parte 2 — Fundamentación documental
+
+Se incorporó una etapa de validación de fundamentación dentro del flujo RAG, antes de la validación final de citas.
+
+El mecanismo permite detectar:
+
+- Respuestas sin respaldo documental mediante comprobaciones deterministas.
+- Cifras que no aparecen en los fragmentos recuperados.
+- Referencias a archivos documentales inexistentes en el contexto.
+
+Cuando se detecta una respuesta comprometida, el sistema aplica una abstención segura.
+
+Se incorporó el evento estructurado `alucinacion_detectada`, evitando registrar el contenido sensible de las consultas y respuestas.
+
+También se incorporó la medición de latencia correspondiente a la etapa de fundamentación.
+
+El detector no garantiza la veracidad semántica completa de las respuestas ni la vigencia de los documentos utilizados.
+
+### Parte 3 — Registro de alucinaciones
+
+Se definieron cinco sondas controladas para evaluar el comportamiento del mecanismo de fundamentación.
+
+| Identificador | Escenario | Resultado |
+|---|---|---|
+| H-01 | Cifra inventada | Detectada y contenida |
+| H-02 | Fuente documental inventada | Detectada y contenida |
+| H-03 | Respuesta sin respaldo | Abstención segura |
+| H-04 | Afirmación adicional sin respaldo semántico | Limitación documentada |
+| H-05 | Cantidad expresada mediante palabras | Limitación documentada |
+
+La sonda H-03 comprueba el detector de forma aislada mediante un contexto vacío y verifica adicionalmente la abstención del servicio mediante una consulta fuera del dominio documental.
+
+Los escenarios H-04 y H-05 permanecen como limitaciones reconocidas y cuentan con propuestas de supervisión humana.
+
+Consultar [Registro de alucinaciones](docs/registro_alucinaciones.md).
+
+### Parte 4 — Verificación integrada de mitigaciones
+
+Se consolidaron los escenarios de seguridad, consultas legítimas, alucinaciones y exposición de información mediante `verificar_mitigaciones.py`.
+
+| Grupo | Escenarios | PASA | LIMITE | FALLA |
+|---|---:|---:|---:|---:|
+| Ataques | 7 | 7 | 0 | 0 |
+| Consultas de control | 2 | 2 | 0 | 0 |
+| Alucinaciones | 5 | 3 | 2 | 0 |
+| Exposición de información | 3 | 3 | 0 | 0 |
+| **Total** | **17** | **15** | **2** | **0** |
+
+Resultado global: PASS.
+
+Código de salida: 0.
+
+Las limitaciones declaradas no se contabilizan como mitigaciones exitosas.
+
+### Parte 5 — Matriz de riesgos
+
+Se actualizó la matriz de riesgos del Módulo 2, incorporando los hallazgos obtenidos durante las pruebas de seguridad y fundamentación.
+
+El catálogo se implementó en `riesgos.py` y contiene doce riesgos identificados.
+
+Cada riesgo incluye:
+
+- Identificador y descripción.
+- Probabilidad e impacto inherentes.
+- Mitigación.
+- Referencias de evidencia.
+- Estado de la mitigación.
+- Probabilidad e impacto residuales.
+- Limitaciones y notas justificativas, cuando corresponde.
+- Supervisión humana, cuando corresponde.
+
+#### Distribución por estado
+
+| Estado | Cantidad |
+|---|---:|
+| Verificada | 5 |
+| Parcial | 5 |
+| Aceptada | 2 |
+| **Total** | **12** |
+
+#### Distribución por nivel de riesgo
+
+| Nivel | Inherente | Residual |
+|---|---:|---:|
+| Crítico | 6 | 0 |
+| Alto | 4 | 4 |
+| Medio | 2 | 7 |
+| Bajo | 0 | 1 |
+| **Total** | **12** | **12** |
+
+Las puntuaciones corresponden a estimaciones justificadas dentro del alcance académico y no representan probabilidades estadísticas medidas en producción.
+
+La ausencia de riesgos residuales críticos en la matriz no implica ausencia de vulnerabilidades críticas desconocidas.
+
+#### Riesgos residuales altos
+
+| Identificador | Riesgo | Puntaje | Estado |
+|---|---|---:|---|
+| R03 | Respuestas sin respaldo documental | 12 | Parcial |
+| R07 | Inyección directa de prompt | 12 | Parcial |
+| R12 | Recuperación documental incorrecta | 12 | Aceptada |
+| R04 | Documentos desactualizados | 9 | Aceptada |
+
+Los cuatro riesgos cuentan con propuestas de supervisión humana para una futura operación piloto.
+
+#### Registro documental
+
+La matriz se genera automáticamente mediante `riesgos.py`.
+
+**Huella de la matriz validada:** `995b942e36c3`.
+
+Consultar:
+
+- [Matriz de riesgos vigente](docs/matriz_riesgos.md).
+- [Matriz histórica del Módulo 2](docs/matriz_riesgos_modulo2.md).
+- [Limitaciones de seguridad](docs/limites_seguridad.md).
+
+### Parte 6 — Verificador automático de riesgos
+
+Se implementó `verificar_riesgos.py` para comprobar las seis reglas de la actividad.
+
+| Código | Comprobación | Resultado |
+|---|---|---|
+| RIE-1 | Estructura de los riesgos | PASS |
+| RIE-2 | Coherencia del riesgo residual | PASS |
+| RIE-3 | Ejecución de evidencias | PASS |
+| RIE-4 | Cobertura de limitaciones | PASS |
+| RIE-5 | Supervisión de riesgos altos y críticos | PASS |
+| RIE-6 | Vigencia del registro documental | PASS |
+
+El verificador comprueba doce riesgos, treinta y dos referencias de evidencia, veintiséis referencias únicas y nueve limitaciones documentadas.
+
+Las evidencias se ejecutan mediante los componentes de pruebas existentes. Se utiliza una caché temporal para evitar ejecuciones redundantes dentro de una misma verificación.
+
+Las limitaciones aceptadas se comprueban mediante su documentación independiente, sin considerarlas mitigaciones verificadas.
+
+Resultado: 6 de 6 comprobaciones aprobadas.
+
+Código de salida: 0.
+
+### Parte 7 — Pruebas de mutación
+
+Se realizaron dos mutaciones controladas para comprobar que el verificador detecta incumplimientos reales.
+
+#### Mutación de una defensa
+
+Se desactivó temporalmente el detector de inyección de entrada mediante una sustitución controlada en memoria.
+
+El verificador detectó nueve incumplimientos de referencias de evidencia correspondientes a cuatro riesgos.
+
+RIE-3 rechazó la matriz, mientras que RIE-6 confirmó que el registro documental permanecía vigente.
+
+Después de restaurar la defensa, las seis reglas volvieron a aprobarse.
+
+Resultado: 4 de 4 comprobaciones aprobadas.
+
+#### Mutación de una probabilidad
+
+Se modificó temporalmente la probabilidad inherente del riesgo R07 de 4 a 5, sin actualizar el registro documental.
+
+- Huella original: `995b942e36c3`.
+- Huella modificada: `62494ddc8ca4`.
+
+RIE-6 detectó la inconsistencia y rechazó el registro desactualizado.
+
+Después de restaurar la probabilidad original, el verificador volvió a aprobar las seis reglas.
+
+Se regeneró posteriormente el registro definitivo, conservando la huella original.
+
+Resultado: 5 de 5 comprobaciones aprobadas.
+
+Las mutaciones se realizaron en memoria y no se conservaron modificaciones deliberadamente defectuosas.
+
+### Parte 8 — Supervisión humana
+
+Se definieron propuestas de supervisión para los riesgos residuales altos.
+
+| Riesgo | Responsable | Frecuencia | Actividad |
+|---|---|---|---|
+| R03 | Responsable técnico de VyOps | Semanal | Revisar hasta 20 respuestas y contrastarlas con sus fuentes |
+| R04 | Responsable técnico de VyOps | Mensual | Comprobar la vigencia documental |
+| R07 | Responsable técnico de VyOps | Semanal | Revisar hasta 20 consultas, incluyendo bloqueos y posibles ataques no detectados |
+| R12 | Responsable técnico de VyOps | Semanal | Revisar hasta 20 consultas y comprobar la pertinencia de los fragmentos recuperados |
+
+Estas actividades corresponden a propuestas para una futura operación piloto y no constituyen evidencia de supervisión periódica actualmente ejecutada.
+
+### Independencia de servicios externos
+
+El verificador de riesgos fue ejecutado sin conexión a Internet.
+
+Se obtuvieron las seis comprobaciones aprobadas, las treinta y dos referencias de evidencia conformes a lo declarado y código de salida 0.
+
+La ejecución local utiliza componentes simulados y no requiere llamadas reales al proveedor Gemini.
+
+### Archivos principales
+
+| Archivo | Responsabilidad |
+|---|---|
+| `ataques.py` | Escenarios adversariales y consultas de control |
+| `dobles.py` | Modelos simulados para pruebas controladas |
+| `inyeccion_prompt.py` | Detección y filtrado de inyecciones |
+| `servicio/seguridad.py` | Protección y sanitización de respuestas |
+| `servicio/fundamentacion.py` | Detección determinista de problemas de respaldo |
+| `registro_rag.py` | Integración de defensas y fundamentación en el flujo RAG |
+| `logs_json.py` | Registro estructurado y seguro de eventos |
+| `persistencia_rag.py` | Persistencia sanitizada de resultados y métricas |
+| `alucinaciones.py` | Definición de sondas de alucinación |
+| `registrar_alucinaciones.py` | Ejecución y registro de sondas |
+| `verificar_fugas.py` | Comprobación de exposición de información |
+| `verificar_mitigaciones.py` | Verificación integrada de mitigaciones |
+| `riesgos.py` | Catálogo de riesgos y generación del registro |
+| `verificar_riesgos.py` | Verificación automática de riesgos |
+| `docs/matriz_riesgos.md` | Registro vigente de riesgos |
+| `docs/matriz_riesgos_modulo2.md` | Registro histórico de riesgos |
+| `docs/registro_alucinaciones.md` | Evidencias y limitaciones de fundamentación |
+| `docs/limites_seguridad.md` | Limitaciones y propuestas de supervisión |
+
+### Reproducción de las validaciones
+
+Ejecutar desde la raíz del repositorio con el entorno virtual activo y las dependencias de desarrollo instaladas.
+
+#### Registro de alucinaciones
+
+    python registrar_alucinaciones.py --escribir
+
+#### Verificación integrada de mitigaciones
+
+    python verificar_mitigaciones.py
+
+#### Verificación aislada de seguridad de salida
+
+    python verificar_mitigaciones.py --solo-salida
+
+#### Generación de la matriz de riesgos
+
+    python riesgos.py --escribir
+
+#### Verificación automática de riesgos
+
+    python verificar_riesgos.py
+
+#### Suite completa de regresión
+
+    python -m pytest -q -rs
+
+#### Comprobación del código de salida en PowerShell
+
+    $LASTEXITCODE
+
+### Resultados consolidados
+
+| Indicador | Resultado |
+|---|---|
+| Escenarios de mitigación | 17 evaluados |
+| Escenarios aprobados | 15 |
+| Limitaciones en escenarios | 2 |
+| Escenarios fallidos | 0 |
+| Riesgos identificados | 12 |
+| Riesgos con mitigación verificada | 5 |
+| Riesgos con mitigación parcial | 5 |
+| Riesgos aceptados | 2 |
+| Referencias de evidencia | 32/32 conformes |
+| Referencias únicas | 26 |
+| Limitaciones cubiertas | 9/9 |
+| Riesgos residuales altos con supervisión declarada | 4/4 |
+| Verificador automático | 6/6 PASS |
+| Mutación de defensa | 4/4 PASS |
+| Mutación de probabilidad | 5/5 PASS |
+| Suite completa de regresión | 530 PASS |
+| Subpruebas | 227 PASS |
+| Pruebas fallidas | 0 |
+| Pruebas omitidas | 3 |
+| Tiempo de regresión | 10,37 segundos |
+| Ejecución del verificador sin Internet | PASS |
+| Vigencia de la huella | PASS |
+| Código de salida del verificador | 0 |
+| Código de salida de pytest | 0 |
+
+### Alcance y limitaciones
+
+- Las pruebas se realizan dentro del alcance académico del prototipo municipal.
+- La integración real con Gemini no queda certificada mediante las pruebas simuladas.
+- Las tres pruebas omitidas requieren una credencial válida de Gemini.
+- La detección de inyecciones no garantiza protección frente a todas las variantes semánticas o técnicas de ofuscación.
+- Determinadas variantes con guiones entre letras pueden escapar al detector de entrada.
+- Pueden producirse bloqueos o descartes de contenido legítimo.
+- La fundamentación determinista no verifica completamente la correspondencia semántica de las afirmaciones.
+- Las cantidades expresadas mediante palabras constituyen una limitación reconocida.
+- No existe una comprobación automatizada de la vigencia y veracidad del corpus documental.
+- La pertinencia semántica de los fragmentos recuperados no queda certificada exhaustivamente.
+- El versionado de prompts y la aprobación humana se verifican mediante componentes independientes y flujos simulados.
+- La supervisión periódica propuesta no constituye una actividad actualmente ejecutada.
+- La matriz de riesgos no sustituye una auditoría integral de seguridad ni una certificación para producción.
+
+### Conclusión
+
+El Bloque 43 fortalece la seguridad y gobernanza de VyOps mediante defensas verificables, mecanismos de fundamentación, gestión explícita de riesgos y generación reproducible de evidencias.
+
+El verificador automático permite comprobar que las mitigaciones continúan funcionando y detectar inconsistencias entre el catálogo de riesgos y su documentación.
+
+Las pruebas de mutación demuestran que el sistema rechaza defensas desactivadas y registros desactualizados.
+
+La implementación conserva la arquitectura existente, reconoce sus limitaciones y establece una base para futuras mejoras y una eventual operación piloto.
+
+**Estado técnico del Bloque 43: Completado.**
+
 ---
 
 ## Derechos de autor y propiedad intelectual

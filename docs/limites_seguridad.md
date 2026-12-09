@@ -162,7 +162,50 @@ Este riesgo es potencial y todavía no cuenta con una medición representativa.
 - Consecuencia: variantes semánticas o técnicas de ofuscación no contempladas podrían escapar a la detección.
 - Decisión provisional: mantener defensa en profundidad.
 - Mitigación futura: ampliar periódicamente las pruebas y evaluar mecanismos complementarios.
+Las pruebas unitarias confirman que las variantes con
+guiones entre palabras son detectadas, mientras que
+determinadas variantes con guiones entre letras pueden
+escapar al filtro de entrada.
 
+El escenario A-07 de la matriz de ataques evalua
+guiones entre palabras y no acredita la deteccion
+de variantes con guiones entre letras.
+
+### R04 - Vigencia documental no verificada
+
+- Evidencia: ausencia de una comprobacion automatizada
+  de vigencia y veracidad del corpus documental.
+- Consecuencia: una respuesta puede estar fundamentada
+  en documentos municipales desactualizados.
+- Decision: aceptar el riesgo dentro del alcance
+  del prototipo academico.
+- Estado: limitacion aceptada.
+- Supervision propuesta: revision mensual de la
+  vigencia documental por el responsable tecnico de VyOps.
+
+### R06 - Disponibilidad real del proveedor
+
+- Evidencia: pruebas simuladas de indisponibilidad
+  y respuestas controladas del servicio.
+- Consecuencia: posibles interrupciones ante fallas
+  reales del proveedor Gemini.
+- Decision: conservar el manejo controlado de errores.
+- Estado: mitigacion parcial.
+- Limite: las pruebas locales no certifican la
+  disponibilidad ni el comportamiento real del proveedor.
+
+### R12 - Pertinencia semantica de la recuperacion
+
+- Evidencia: alcance limitado de las pruebas funcionales
+  y del detector determinista de fundamentacion.
+- Consecuencia: recuperacion de fragmentos que no
+  representan correctamente la intencion de la consulta.
+- Decision: aceptar el riesgo dentro del alcance
+  del prototipo academico.
+- Estado: limitacion aceptada.
+- Supervision propuesta: revision semanal de hasta
+  20 consultas por el responsable tecnico de VyOps,
+  contrastando su intencion con los fragmentos recuperados.
 ## 8. Supervisión humana propuesta
 
 - Responsable: responsable técnico de VyOps.
