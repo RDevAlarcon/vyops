@@ -2,6 +2,510 @@
 
 **Proyecto académico | Especialización en Desarrollo con IA Generativa — Accenture / SkillNest**
 
+<!-- INICIO_GUIA_TECNICA -->
+
+## Guia tecnica vigente de VyOps
+
+**Unidad 3.6 - Bloque 44 | Diciembre de 2026**
+
+VyOps es un prototipo academico de asistente documental municipal
+que recibe consultas en lenguaje natural mediante una API HTTP.
+Recupera informacion de un corpus municipal ficticio, genera
+respuestas con citas y aplica controles de seguridad y abstencion.
+
+Su arquitectura es modular y contempla una futura evolucion
+multiempresa. El aislamiento multi-tenant y la operacion
+productiva no forman parte de las capacidades certificadas
+en esta version.
+
+### Requisitos
+
+- Python 3.13.10.
+- Git para obtener y verificar el repositorio.
+- Windows PowerShell como entorno local de referencia.
+- Conexion a Internet para instalar las dependencias iniciales.
+- Puerto TCP 8000 disponible para la API.
+- Puerto TCP 8080 disponible para la interfaz mediante Docker.
+- Docker y Docker Compose para la modalidad contenerizada.
+- Credencial Gemini e indice ChromaDB para RAG real.
+
+La modalidad E2E simulada no requiere Docker, credenciales
+reales ni un indice vectorial previamente generado.
+
+### Instalacion
+
+Clonar el repositorio:
+
+```powershell
+git clone https://github.com/RDevAlarcon/vyops.git
+cd vyops
+```
+
+Desde la raiz del repositorio:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+python -m pip check
+```
+
+Resultado esperado:
+
+```text
+No broken requirements found.
+```
+
+El archivo `requirements-dev.txt` incluye las dependencias
+de `requirements.txt` y las herramientas de pruebas.
+
+Instalar solamente las dependencias de ejecucion no garantiza
+la disponibilidad de pytest.
+
+En Linux, activar el entorno virtual mediante:
+
+```bash
+source .venv/bin/activate
+```
+
+Los comandos restantes se ejecutan desde la raiz del repositorio,
+con el entorno virtual activo.
+
+
+### Configuracion
+
+La plantilla `.env.example` contiene las variables reconocidas
+por la aplicacion y la composicion Docker.
+
+Para la modalidad real, crear el archivo local de configuracion
+solamente si no existe previamente:
+
+```powershell
+if (-not (Test-Path .env)) {
+    Copy-Item .env.example .env
+}
+```
+
+No sobrescribir un archivo de configuracion existente.
+
+| Variable | Clasificacion | Valor predeterminado | Proposito |
+|---|---|---|---|
+| `GEMINI_API_KEY` | (secreto) | Vacio | Credencial del proveedor Gemini y los embeddings reales. |
+| `ENTORNO` | (configuracion) | desarrollo | Identifica el entorno de ejecucion. |
+| `MODELO` | (configuracion) | simulado | Selecciona el modelo simulado o real. |
+| `PERMITIR_RESPALDO` | (configuracion) | 0 | Autoriza o impide utilizar un modelo de respaldo. |
+| `VYOPS_VECTORSTORE_DIR` | (configuracion) | vectorstore_profesor | Directorio del indice vectorial local. |
+| `VYOPS_EMBEDDING_PAUSA_SEGUNDOS` | (configuracion) | 10 | Pausa entre lotes de embeddings. |
+| `VYOPS_SUBNET` | (configuracion) | 10.200.38.0/28 | Subred privada de Docker Compose. |
+| `VYOPS_REGISTROS_DIR` | (configuracion) | Vacio | Directorio de registros RAG; vacio utiliza la raiz del proyecto. |
+| `API_URL` | (configuracion) | http://api:8000 | Direccion de la API utilizada por la interfaz. |
+
+#### Configuracion local
+
+Los valores anteriores corresponden a la plantilla de configuracion.
+Las variables del entorno pueden tener precedencia sobre los
+valores definidos en el archivo local.
+
+El directorio vectorstore_profesor se genera durante la
+indexacion y no se incluye en Git.
+
+Para ejecutar la interfaz fuera de Docker, establecer API_URL
+en la direccion de la API local:
+
+```powershell
+$env:API_URL = "http://127.0.0.1:8000"
+```
+
+#### Configuracion en Docker
+
+El `Dockerfile` establece los directorios internos:
+
+- /data/vectorstore para el indice vectorial.
+- /data/registros para los registros RAG.
+
+La direccion interna de la API utilizada por la interfaz
+se configura directamente en `compose.yaml`.
+
+Declarar una variable en la plantilla no implica que Compose
+la transfiera automaticamente a todos los contenedores.
+
+#### Proteccion de credenciales
+
+La modalidad E2E simulada no requiere una clave real de Gemini.
+
+Para utilizar el proveedor real, configurar la credencial
+en el entorno de ejecucion o en el archivo local `.env`,
+segun corresponda al componente utilizado.
+
+Nunca incorporar credenciales reales al README, al repositorio,
+a las imagenes Docker ni a los registros de ejecucion.
+
+El archivo `.env` debe permanecer excluido de Git.
+
+
+### Como arrancar
+
+#### Modalidad recomendada: E2E simulado
+
+Desde la raiz del repositorio, con el entorno virtual activo:
+
+```powershell
+$env:ENTORNO = "desarrollo"
+$env:MODELO = "simulado"
+$env:GEMINI_API_KEY = ""
+$env:PERMITIR_RESPALDO = "0"
+python servidor_e2e.py
+```
+
+El servidor utiliza la API real y sustituye las dependencias
+externas de recuperacion por componentes simulados.
+
+Direcciones disponibles:
+
+- API: http://127.0.0.1:8000
+- Swagger: http://127.0.0.1:8000/docs
+- Salud: http://127.0.0.1:8000/salud
+
+El servidor E2E escucha en todas las interfaces de red.
+Utilizarlo solamente en un entorno de desarrollo controlado.
+No exponerlo publicamente.
+
+Mantener esta terminal abierta durante las comprobaciones HTTP.
+
+#### Modalidad RAG real
+
+Configurar una credencial valida y seleccionar el modelo real.
+
+Comprobar la preparacion del corpus:
+
+```powershell
+python indexar_corpus.py
+```
+
+Generar el indice vectorial:
+
+```powershell
+python -m src.indexacion_incremental --directorio vectorstore_profesor
+```
+
+La indexacion genera embeddings reales y puede consumir
+cuota de Gemini.
+
+Con la configuracion real preparada, iniciar la API:
+
+```powershell
+python -m uvicorn servicio.main:app --host 127.0.0.1 --port 8000
+```
+
+Seleccionar solamente el modelo simulado no garantiza que
+las dependencias de recuperacion documental sean simuladas.
+
+Para una ejecucion sin credenciales utilizar el servidor E2E.
+
+#### Modalidad Docker
+
+Validar la composicion:
+
+```powershell
+docker compose config --quiet
+```
+
+Construir e iniciar los servicios:
+
+```powershell
+docker compose up -d --build
+```
+
+La interfaz queda disponible en http://127.0.0.1:8080.
+
+La API queda disponible en http://127.0.0.1:8000.
+
+El arranque de los contenedores no certifica por si mismo
+la disponibilidad de Gemini ni del indice vectorial.
+
+Para comprobar el contrato HTTP con dependencias simuladas,
+detener previamente la composicion normal:
+
+```powershell
+docker compose down
+```
+
+Iniciar la composicion de pruebas:
+
+```powershell
+docker compose --env-file .env.example -f compose.yaml -f compose.pruebas.yaml up -d --build --wait --wait-timeout 120
+```
+
+Esta modalidad utiliza el servidor de pruebas del contrato HTTP,
+distinto del recorrido E2E local.
+
+
+### Como comprobar
+
+Con el servidor E2E activo, abrir una segunda terminal.
+
+Comprobar el estado de la API:
+
+```powershell
+curl.exe -i http://127.0.0.1:8000/salud
+```
+
+Resultado esperado: HTTP 200, estado ok y modelo activo simulado.
+
+Abrir http://127.0.0.1:8000/docs en el navegador.
+
+Seleccionar POST /consultas, pulsar Try it out e introducir:
+
+```json
+{
+    "pregunta": "Cual es el horario de atencion presencial los viernes?"
+}
+```
+
+Resultado esperado:
+
+- HTTP 200.
+- Estado respuesta_generada.
+- Horario de 08:30 a 13:00 horas.
+- Una cita documental en la respuesta.
+- Fuente atencion_ciudadana/canales_horarios.md.
+- Identificador de trazabilidad no vacio.
+
+La fuente corresponde al documento fisico
+`corpus/atencion_ciudadana/canales_horarios.md`.
+
+Comprobar tambien una consulta fuera del dominio documental:
+
+```json
+{
+    "pregunta": "Cual sera el precio del dolar en 2035?"
+}
+```
+
+Resultado esperado:
+
+- HTTP 200.
+- Estado abstencion_segura.
+- Lista de fuentes vacia.
+- Mensaje de insuficiencia de evidencia documental.
+
+Estas comprobaciones validan el comportamiento funcional
+del recorrido simulado, no la calidad del proveedor real.
+
+
+### Pruebas
+
+Ejecutar la suite completa desde la raiz del repositorio,
+con el entorno virtual activo:
+
+```powershell
+python -m pytest -q
+```
+
+Para conocer los motivos de las pruebas omitidas:
+
+```powershell
+python -m pytest -q -rs
+```
+
+La suite incluye pruebas unitarias, contratos HTTP,
+recuperacion documental, seguridad, fundamentacion,
+trazabilidad, persistencia y manejo de errores.
+
+Las pruebas que requieren una credencial real pueden
+omitirse justificadamente cuando esta no esta disponible.
+
+Linea base del 9 de diciembre de 2026, antes de incorporar
+las pruebas especificas del README:
+
+- 530 pruebas aprobadas.
+- 3 pruebas omitidas por ausencia de GEMINI_API_KEY.
+- 227 subpruebas aprobadas.
+- Tiempo de ejecucion observado: 13.09 segundos.
+- Codigo de salida 0.
+
+Los recuentos pueden aumentar al incorporar nuevas pruebas.
+El tiempo de ejecucion depende del entorno utilizado.
+
+Comprobar la matriz funcional:
+
+```powershell
+python ejecutar_matriz.py
+python verificar_matriz.py
+```
+
+Comprobar las mitigaciones y los riesgos:
+
+```powershell
+python verificar_mitigaciones.py
+python verificar_riesgos.py
+```
+
+Comprobar la documentacion tecnica:
+
+```powershell
+python contar_friccion.py --readme README.md
+python verificar_readme.py
+```
+
+Los verificadores deben finalizar con codigo de salida 0
+cuando se cumplen todas sus condiciones.
+
+La ejecucion satisfactoria de las pruebas simuladas no
+constituye una certificacion del proveedor real ni de
+la seguridad del sistema en produccion.
+
+
+### Decisiones
+
+| Decision | Justificacion | Coste o compromiso |
+|---|---|---|
+| FastAPI para la API HTTP | Contratos tipados, validacion de entradas y documentacion OpenAPI. | Requiere mantener esquemas y contratos coherentes. |
+| RAG con ChromaDB | Permite recuperar evidencia documental sin modificar los pesos del modelo. | Requiere generar y mantener un indice vectorial. |
+| Gemini como proveedor real | Permite utilizar modelos y embeddings mediante API. | Dependencia externa, cuota, latencia y posibles costes. |
+| Dependencias simuladas para pruebas | Permiten comprobar el servicio sin credenciales ni consumo del proveedor. | No certifican la calidad semantica del modelo real. |
+| Dependencias de desarrollo separadas | Mantiene las herramientas de pruebas fuera de las dependencias principales. | Se deben mantener coherentes ambos archivos de requisitos. |
+| Abstencion y citas obligatorias | Reduce respuestas sin respaldo documental. | Puede rechazar consultas que requieren informacion adicional. |
+| Registros estructurados y sanitizados | Facilitan la trazabilidad sin registrar preguntas completas. | Limita el detalle disponible durante el diagnostico. |
+| Arquitectura modular | Facilita la evolucion progresiva y futuras integraciones. | Requiere mantener limites claros entre componentes. |
+| Guia vigente separada del historial | Evita confundir instrucciones actuales con evidencias academicas anteriores. | Requiere mantener actualizada la guia y sus verificadores. |
+
+Las decisiones anteriores y su contexto se conservan en
+`docs/decision-arquitectura.md` y en el historial academico.
+
+La evolucion hacia una arquitectura multiempresa constituye
+una direccion de desarrollo, no una capacidad actualmente
+certificada.
+
+Las decisiones relacionadas con seguridad deben interpretarse
+junto con los riesgos residuales y las limitaciones documentadas
+en `docs/matriz_riesgos.md` y `docs/limites_seguridad.md`.
+
+
+### Limitaciones
+
+- El corpus municipal es ficticio y no representa normativa
+  municipal oficial ni informacion ciudadana real.
+- La modalidad E2E sustituye la recuperacion vectorial y los
+  proveedores externos por componentes simulados.
+- La validacion de citas no garantiza por si sola que toda
+  afirmacion este semanticamente respaldada.
+- Los controles de inyeccion de prompts no eliminan todos
+  los ataques posibles.
+- El modelo real depende de la disponibilidad y cuota de Gemini.
+- La supervision humana operativa y el aislamiento multiempresa
+  requieren desarrollo y validacion adicionales.
+- No se certifica disponibilidad, escalabilidad ni seguridad
+  para un entorno productivo.
+- La composicion principal no declara volumenes persistentes
+  para los directorios de datos de la API.
+- La guia se ha preparado para Windows PowerShell.
+  La reproduccion completa en Linux requiere validacion propia.
+
+Consultar las limitaciones y riesgos documentados en
+`docs/limites_seguridad.md` y `docs/matriz_riesgos.md`.
+
+
+### Estructura
+
+| Ruta | Responsabilidad |
+|---|---|
+| `servicio/` | API, contratos, configuracion, seguridad y modelos. |
+| `servicio/main.py` | Punto de entrada de FastAPI. |
+| `src/` | Componentes de IA, indexacion y herramientas. |
+| `corpus/` | Documentacion municipal ficticia. |
+| `recuperacion.py` | Recuperacion y construccion del contexto documental. |
+| `registro_rag.py` | Ejecucion medida y trazabilidad del pipeline RAG. |
+| `persistencia_rag.py` | Persistencia controlada de resultados. |
+| `servicio_vyops_rag.py` | Integracion y validacion del servicio RAG. |
+| `servidor_e2e.py` | Servidor con dependencias externas simuladas. |
+| `servidor_pruebas.py` | Servidor de pruebas del contrato HTTP. |
+| `interfaz/` | Interfaz web minima de consultas. |
+| `tests/` | Suite de pruebas automatizadas. |
+| `tests/parciales/` | Pruebas parciales por componente. |
+| `docs/` | Documentacion tecnica y evidencias. |
+| `docs/diario_de_friccion.md` | Hallazgos del ejercicio de documentacion. |
+| `contar_friccion.py` | Contador de fricciones documentales. |
+| `verificar_readme.py` | Verificador de coherencia documental. |
+| `Dockerfile` | Construccion de la imagen de la API. |
+| `compose.yaml` | Composicion principal de servicios. |
+| `compose.pruebas.yaml` | Configuracion simulada para pruebas HTTP. |
+| `requirements.txt` | Dependencias de ejecucion. |
+| `requirements-dev.txt` | Dependencias de desarrollo y pruebas. |
+| `.env.example` | Plantilla de variables de entorno. |
+
+Los archivos locales de credenciales, los entornos virtuales
+y los indices generados no forman parte del codigo versionado.
+
+
+### Problemas frecuentes
+
+| Problema | Causa posible | Solucion |
+|---|---|---|
+| No module named pytest | Solo se instalaron dependencias de ejecucion. | Instalar las dependencias de desarrollo. |
+| HTTP 500 en una consulta local | Dependencias reales de recuperacion no preparadas. | Revisar el diagnostico y utilizar E2E para pruebas sin credenciales. |
+| HTTP 422 | Solicitud incompatible con el contrato. | Enviar el campo pregunta como JSON valido. |
+| HTTP 403 | Consulta bloqueada por los controles de seguridad. | Revisar si la consulta documental es legitima. |
+| HTTP 503 | Modelo solicitado no disponible. | Revisar la configuracion del proveedor. |
+| WinError 10048 | Puerto o direccion de escucha en uso. | Detener la instancia anterior y comprobar el puerto. |
+| Error de cuota de Gemini | Limites del proveedor. | Revisar cuota y pausas de indexacion. |
+| Indice vectorial ausente | No se ha completado la indexacion real. | Preparar el indice o utilizar el servidor E2E. |
+| Activacion del entorno virtual bloqueada | Politica de ejecucion de PowerShell. | Utilizar el ejecutable Python del entorno virtual directamente. |
+
+Comprobar las dependencias:
+
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m pip check
+```
+
+Si PowerShell impide activar el entorno virtual, se puede
+utilizar directamente su ejecutable:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+Comprobar si el puerto de la API esta ocupado:
+
+```powershell
+Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue
+```
+
+Para detener el servidor local, pulsar Ctrl+C en la terminal
+donde se encuentra ejecutandose.
+
+Para detener la composicion Docker:
+
+```powershell
+docker compose down
+```
+
+Para detener la composicion de pruebas:
+
+```powershell
+docker compose --env-file .env.example -f compose.yaml -f compose.pruebas.yaml down
+```
+
+No finalizar procesos desconocidos ni eliminar volumenes
+sin comprobar previamente su responsabilidad y contenido.
+
+<!-- FIN_GUIA_TECNICA -->
+
+---
+
+## Historial academico y evidencias anteriores
+
+Las siguientes secciones conservan la evolucion del proyecto
+durante el curso. Pueden contener instrucciones, ejemplos
+y resultados correspondientes a versiones anteriores.
+
+Para instalar y ejecutar la version vigente, utilizar
+preferentemente la guia tecnica anterior.
+
+---
+
 ## 1. Descripción del proyecto
 
 VyOps es un proyecto de agente de inteligencia artificial orientado a apoyar la gestión operativa de organizaciones y pequeñas y medianas empresas.
