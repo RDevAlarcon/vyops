@@ -5845,6 +5845,166 @@ La implementación conserva la arquitectura existente, reconoce sus limitaciones
 
 **Estado técnico del Bloque 43: Completado.**
 
+## Bloque 44 - README tecnico: instalacion, ejecucion y decisiones
+
+- Unidad: 3.6.
+- Estado tecnico: Validado localmente.
+- Proyecto: VyOps.
+- Entorno de referencia: Windows, PowerShell y Python 3.13.10.
+
+### Objetivo del bloque
+
+Garantizar que una persona pueda instalar, configurar, ejecutar
+y comprobar VyOps utilizando exclusivamente la documentacion
+y los archivos versionados del repositorio.
+
+### Entregables
+
+| Archivo | Proposito | Estado |
+|---|---|---|
+| `docs/diario_de_friccion.md` | Registro de dificultades de ejecucion | PASS |
+| `contar_friccion.py` | Cuantificacion y cobertura de fricciones | PASS |
+| `README.md` | Guia tecnica integral | PASS |
+| `verificar_readme.py` | Verificacion automatizada de documentacion | PASS |
+| `probar_en_frio.py` | Reproducibilidad desde un clon limpio | PASS |
+| `tests/parciales/test_readme.py` | Pruebas unitarias del verificador | PASS |
+
+### Diario de friccion
+
+Se realizo un experimento sobre una copia aislada del proyecto
+con un README minimo.
+
+- Fricciones identificadas: 11.
+- Secciones afectadas: 9.
+- Secciones cubiertas por el README actualizado: 9 de 9.
+- Resultado del contador: PASS.
+
+### Verificacion automatizada del README
+
+| Identificador | Comprobacion | Resultado |
+|---|---|---|
+| README-1 | Diez secciones obligatorias | PASS |
+| README-2 | Nueve variables documentadas | PASS |
+| README-3 | Veinte referencias de comandos | PASS |
+| README-4 | Veinticinco rutas verificadas | PASS |
+| README-5 | Puertos 8000 y 8080 | PASS |
+| README-6 | Ausencia de secretos detectables | PASS |
+| README-7 | Python 3.13.10 en ambas imagenes | PASS |
+| README-8 | Ejecucion satisfactoria de pytest | PASS |
+
+Resultado previo al cierre: 8 de 8 comprobaciones.
+
+### Prueba en frio
+
+| Identificador | Comprobacion | Resultado |
+|---|---|---|
+| FRIO-1 | Clon limpio desde Git | PASS |
+| FRIO-2 | Entorno virtual e instalacion independiente | PASS |
+| FRIO-3 | Suite de pruebas desde el clon | PASS |
+| FRIO-4 | Arranque y comprobacion de salud | PASS |
+| FRIO-5 | Consulta fundamentada y abstencion segura | PASS |
+
+Evidencia de la primera ejecucion integral:
+
+- Commit de referencia: 5fb4f1d.
+- Archivos versionados recuperados: 259.
+- Python: 3.13.10.
+- Pruebas aprobadas: 530.
+- Pruebas omitidas: 3.
+- Subpruebas aprobadas: 227.
+- Tiempo de pytest: 14.92 segundos.
+- Comprobaciones funcionales de consulta: 10 de 10.
+- Resultado: 5 de 5 etapas aprobadas.
+- Codigo de salida: 0.
+- Servidor detenido y puerto 8000 liberado.
+
+La consulta documental recupero la fuente esperada del corpus,
+incluyo una cita, devolvio el horario correcto y genero una
+traza independiente.
+
+La consulta sin evidencia produjo una abstencion segura
+sin fuentes documentales.
+
+### Fallos controlados
+
+Los experimentos se realizaron sobre una copia aislada,
+sin remotos configurados.
+
+| Mutacion | Cambio provocado | Deteccion | Estado |
+|---|---|---|---|
+| MUT-01 | Puerto 8080 sustituido por 9090 | README-5 | PASS |
+| MUT-02 | Python 3.13.10 sustituido por 3.12.10 | README-7 | PASS |
+| MUT-03 | requirements-dev.txt excluido de Git | FRIO-2 | PASS |
+
+MUT-01 y MUT-02 produjeron 7 de 8 comprobaciones aprobadas
+y codigo de salida 1.
+
+Los archivos modificados fueron restaurados posteriormente.
+
+En MUT-03, el archivo requirements-dev.txt permanecio disponible
+localmente, pero fue excluido del contenido versionado mediante
+el commit experimental c7ceea5.
+
+Resultados de MUT-03:
+
+- Verificador tecnico: 8 de 8, codigo 0.
+- Archivos recuperados por el clon: 258.
+- Prueba en frio: 1 de 5, codigo 1.
+- Fallo identificado: FRIO-2.
+- Causa: requirements-dev.txt ausente en el clon.
+- Etapas posteriores: no ejecutadas.
+
+El experimento demuestra que la coherencia documental local
+no garantiza por si sola la reproducibilidad desde Git.
+
+El repositorio principal permanecio intacto durante las
+tres mutaciones.
+
+### Pruebas unitarias y regresion
+
+- Pruebas especificas del README: 7 de 7.
+- Tiempo de las pruebas especificas: 0.17 segundos.
+- Suite global previa al cierre: 537 passed.
+- Pruebas omitidas: 3.
+- Subpruebas aprobadas: 227.
+- Tiempo de la suite global: 17.22 segundos.
+- Codigo de salida: 0.
+
+Las tres omisiones corresponden a pruebas que requieren
+una credencial real de Gemini.
+
+### Decisiones tecnicas
+
+- Preservar el historial academico existente del README.
+- Separar la guia tecnica del registro historico de bloques.
+- Documentar las variables de configuracion y los secretos.
+- Ejecutar la prueba en frio sobre un clon temporal.
+- Utilizar un entorno virtual independiente.
+- Interpretar comandos admitidos sin ejecutar shell arbitrario.
+- Utilizar el servidor E2E para validar el contrato funcional.
+- Detener el servidor incluso ante fallos de consulta.
+- Exigir cinco etapas aprobadas para emitir un resultado PASS.
+
+### Limitaciones
+
+- La instalacion inicial puede requerir acceso a Internet.
+- La prueba en frio utiliza recuperacion y modelo simulados.
+- No certifica la calidad semantica del proveedor real.
+- No construye ni ejecuta las imagenes Docker.
+- La legibilidad para terceros requiere revision humana.
+- La ejecucion en Linux no ha sido certificada en este bloque.
+- Los resultados no constituyen una certificacion de produccion.
+
+### Reproduccion de las evidencias
+
+Desde la raiz del repositorio:
+
+```powershell
+python contar_friccion.py --readme README.md
+python verificar_readme.py
+python probar_en_frio.py
+python -m pytest -q -rs
+```
 ---
 
 ## Derechos de autor y propiedad intelectual
@@ -5858,3 +6018,5 @@ El código fuente, la documentación y los materiales originales están protegid
 Para más información, consulta el archivo [LICENSE](LICENSE).
 
 Este proyecto se desarrolla en el contexto académico del programa SkillNest, sin perjuicio de las condiciones de propiedad intelectual aplicables al programa.
+
+---
