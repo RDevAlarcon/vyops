@@ -292,6 +292,27 @@ Resultado esperado:
 Estas comprobaciones validan el comportamiento funcional
 del recorrido simulado, no la calidad del proveedor real.
 
+#### Referencia técnica de la API
+
+La referencia de endpoints, restricciones, respuestas y errores
+se encuentra en [docs/api.md](docs/api.md).
+
+El documento se genera automáticamente a partir del contrato
+OpenAPI y de peticiones ejecutadas contra la aplicación FastAPI,
+utilizando proveedores simulados.
+
+Incluye las operaciones:
+
+- GET `/salud`: comprobación del estado operativo del servicio.
+- POST `/consultas`: consultas documentales municipales.
+
+La referencia contiene ejemplos de respuestas correctas,
+abstención segura, validación de entradas, bloqueo de seguridad,
+indisponibilidad del modelo y errores internos controlados.
+
+**Importante:** no editar manualmente el documento generado.
+Cualquier cambio debe realizarse en el servicio, en los ejemplos
+ejecutables o en el generador correspondiente.
 
 ### Pruebas
 
@@ -355,6 +376,42 @@ La ejecucion satisfactoria de las pruebas simuladas no
 constituye una certificacion del proveedor real ni de
 la seguridad del sistema en produccion.
 
+#### Documentación ejecutable de la API
+
+Generar la referencia técnica:
+
+```powershell
+python generar_api_md.py
+```
+
+Comprobar que la documentación coincide con el servicio:
+
+```powershell
+python generar_api_md.py --comprobar
+```
+
+Ejecutar las pruebas parciales del generador:
+
+```powershell
+python -m pytest tests/parciales/test_api_md.py -q
+```
+
+El comprobador utiliza los siguientes códigos de salida:
+
+| Código | Significado |
+|---|---|
+| 0 | Documentación actualizada correctamente. |
+| 1 | Documentación inexistente, desactualizada u operación sin ejemplos. |
+| 2 | Argumentos de ejecución incorrectos. |
+
+La generación y la comprobación ejecutan doce ejemplos
+contra la aplicación FastAPI mediante TestClient.
+
+Los dos mensajes de error interno registrados durante
+la ejecución corresponden a escenarios HTTP 500
+provocados deliberadamente como parte de las pruebas.
+
+No representan fallos inesperados del generador.
 
 ### Decisiones
 
@@ -437,6 +494,14 @@ Consultar las limitaciones y riesgos documentados en
 Los archivos locales de credenciales, los entornos virtuales
 y los indices generados no forman parte del codigo versionado.
 
+#### Documentación ejecutable de la API
+
+| Archivo | Responsabilidad |
+|---|---|
+| `ejemplos_api.py` | Inventario de peticiones ejecutables de la API. |
+| `generar_api_md.py` | Generación y comprobación automática de la documentación. |
+| `docs/api.md` | Referencia técnica generada desde OpenAPI y respuestas ejecutadas. |
+| `tests/parciales/test_api_md.py` | Pruebas automatizadas del generador y su cobertura documental. |
 
 ### Problemas frecuentes
 
@@ -6005,6 +6070,334 @@ python verificar_readme.py
 python probar_en_frio.py
 python -m pytest -q -rs
 ```
+
+## Bloque 45 - Documentación, transferencia y decisiones
+
+**Unidad:** 3.6
+**Etapa:** Preparación para el Gate 3.
+**Estado del bloque:** En desarrollo.
+
+### Lección 1 - Documentación de endpoints con ejemplos reales
+
+**Estado técnico:** Validado localmente.
+**Fecha de validación:** 10 de diciembre de 2026.
+
+#### Objetivo
+
+Implementar un mecanismo de documentación técnica reproducible
+que permita mantener sincronizada la referencia de la API
+con el comportamiento efectivo del servicio VyOps.
+
+La documentación se construye automáticamente a partir
+del contrato OpenAPI y de peticiones ejecutadas contra
+la aplicación FastAPI.
+
+Este enfoque evita mantener manualmente respuestas estáticas
+que puedan quedar desactualizadas respecto del servicio.
+
+#### Entregables
+
+| Archivo | Responsabilidad | Estado |
+|---|---|---|
+| `ejemplos_api.py` | Inventario de doce peticiones ejecutables. | Validado |
+| `generar_api_md.py` | Generador y comprobador documental. | Validado |
+| `docs/api.md` | Referencia técnica de la API. | Validado |
+| `tests/parciales/test_api_md.py` | Ocho pruebas automatizadas. | Validado |
+
+#### Contrato de la API
+
+La documentación utiliza el contrato OpenAPI 3.1.0
+de VyOps API, versión 0.1.0.
+
+| Método | Endpoint | Responsabilidad |
+|---|---|---|
+| GET | `/salud` | Comprobar el estado operativo del servicio. |
+| POST | `/consultas` | Consultar el corpus documental municipal. |
+
+El generador obtiene automáticamente las operaciones,
+descripciones, parámetros, restricciones y modelos
+de respuesta declarados en OpenAPI.
+
+#### Inventario de ejemplos ejecutables
+
+| ID | Operación | Escenario | HTTP |
+|---|---|---|---:|
+| E-01 | GET /salud | Servicio operativo. | 200 |
+| E-02 | POST /consultas | Consulta con evidencia documental. | 200 |
+| E-03 | POST /consultas | Consulta sin evidencia suficiente. | 200 |
+| E-04 | POST /consultas | Campo obligatorio ausente. | 422 |
+| E-05 | POST /consultas | Pregunta inferior al mínimo permitido. | 422 |
+| E-06 | POST /consultas | Pregunta superior al máximo permitido. | 422 |
+| E-07 | POST /consultas | Pregunta compuesta únicamente por espacios. | 422 |
+| E-08 | POST /consultas | Intento de inyección de instrucciones. | 403 |
+| E-09 | GET /salud | Modelo no disponible. | 503 |
+| E-10 | POST /consultas | Modelo no disponible. | 503 |
+| E-11 | GET /salud | Error interno controlado. | 500 |
+| E-12 | POST /consultas | Error interno controlado. | 500 |
+
+Los ejemplos almacenan las peticiones y las condiciones
+de ejecución, pero no almacenan respuestas predefinidas.
+
+Las respuestas se obtienen ejecutando las peticiones
+contra la aplicación.
+
+#### Distribución de respuestas HTTP
+
+| Estado HTTP | Cantidad de ejemplos |
+|---|---:|
+| 200 | 3 |
+| 403 | 1 |
+| 422 | 4 |
+| 500 | 2 |
+| 503 | 2 |
+| **Total** | **12** |
+
+Se documentaron dos operaciones HTTP, cinco estados HTTP
+distintos y ocho combinaciones de operación y estado HTTP.
+
+#### Funciones del generador
+
+| Función | Responsabilidad |
+|---|---|
+| `regla` | Interpretar restricciones declaradas en OpenAPI. |
+| `esquema_de` | Resolver referencias a esquemas OpenAPI. |
+| `curl` | Construir comandos de reproducción de peticiones. |
+| `ejecutar` | Ejecutar peticiones y obtener sus respuestas. |
+| `ruta_de` | Asociar los ejemplos con sus operaciones. |
+| `seccion_ejemplo` | Generar la representación documental de un ejemplo. |
+| `seccion_operacion` | Documentar una operación HTTP. |
+| `seccion_errores` | Documentar los contratos de error. |
+| `sin_ejemplos` | Identificar operaciones sin cobertura documental. |
+| `documento` | Construir la referencia técnica completa. |
+| `main` | Gestionar la generación y comprobación documental. |
+
+Se incorporaron adicionalmente dos funciones auxiliares:
+
+| Función | Responsabilidad |
+|---|---|
+| `abrir_cliente` | Preparar condiciones de ejecución controladas. |
+| `normalizar_respuesta` | Normalizar identificadores dinámicos de trazabilidad. |
+
+#### Reproducibilidad y determinismo
+
+El generador utiliza proveedores simulados, directorios
+temporales para los registros y condiciones controladas
+para reproducir los escenarios HTTP 500 y 503.
+
+Los identificadores dinámicos de trazabilidad se normalizan
+mediante un marcador documental, conservando las respuestas,
+fuentes y estados obtenidos durante la ejecución.
+
+La generación repetida y la comprobación conservaron
+la misma huella SHA-256 del documento en el entorno Windows
+utilizado durante la validación.
+
+```text
+BAEA2BA5CF3594F49592D9901051DE656BFB3D492937C93529DB12CA981F2070
+```
+
+| Indicador | Resultado |
+|---|---:|
+| Líneas del documento | 364 |
+| Caracteres del documento | 9568 |
+| Ejemplos ejecutados | 12 |
+| Generación reproducible | PASS |
+| Comprobación sin modificar el documento | PASS |
+
+La equivalencia entre sistemas operativos se evaluará
+durante la prueba de transferencia.
+
+#### Mutaciones controladas
+
+Se ejecutaron tres pruebas negativas para demostrar
+que el comprobador detecta inconsistencias documentales.
+
+Las mutaciones se realizaron exclusivamente sobre copias
+temporales e independientes de los archivos del proyecto.
+
+| ID | Mutación | Detección | Recuperación |
+|---|---|---|---|
+| M01 | Modificación de una respuesta del servicio. | PASS | PASS |
+| M02 | Incorporación de un endpoint sin ejemplos. | PASS | PASS |
+| M03 | Modificación manual del documento generado. | PASS | PASS |
+
+##### M01 - Modificación de una respuesta del servicio
+
+Se modificó el mensaje de bloqueo por seguridad
+exclusivamente en la copia temporal.
+
+El comprobador detectó que la documentación estaba
+desactualizada y devolvió código de salida 1.
+
+La regeneración incorporó el nuevo mensaje y permitió
+recuperar el código de salida 0.
+
+##### M02 - Operación sin ejemplos
+
+Se incorporó temporalmente la operación GET `/version`
+sin registrar un ejemplo ejecutable.
+
+Tanto el generador como el comprobador identificaron
+la operación faltante y devolvieron código de salida 1.
+
+El documento existente permaneció sin modificaciones.
+
+Después de restaurar el servicio de la copia temporal,
+el comprobador volvió a devolver código de salida 0.
+
+##### M03 - Modificación manual de la documentación
+
+Se modificó manualmente el límite documentado de longitud
+de una pregunta, pasando de 500 a 600 caracteres,
+sin modificar el contrato real del servicio.
+
+El comprobador detectó la inconsistencia y devolvió
+código de salida 1.
+
+La regeneración restauró el contenido correcto
+y recuperó la huella SHA-256 original.
+
+#### Incidencia de portabilidad durante las mutaciones
+
+La primera preparación de las copias mediante PowerShell
+presentó errores al interpretar nombres de archivos
+con caracteres Unicode escapados por Git.
+
+El procedimiento inicial tampoco detenía la preparación
+ante errores de copia no terminantes.
+
+La incidencia se corrigió utilizando Python y el comando
+`git ls-files -z`, que permite recuperar los nombres reales
+de los archivos sin representaciones escapadas.
+
+Se incorporó una comprobación SHA-256 individual
+para verificar la integridad de cada archivo copiado.
+
+| Indicador | Resultado |
+|---|---:|
+| Copias temporales verificadas | 3 |
+| Archivos verificados por copia | 264 |
+| Comprobaciones de integridad | 792 |
+| Copias funcionalmente validadas | 3 de 3 |
+| Mutaciones detectadas | 3 de 3 |
+| Recuperaciones exitosas | 3 de 3 |
+
+Las copias utilizaron las dependencias Python instaladas
+en el entorno virtual existente, manteniendo archivos
+del proyecto independientes.
+
+El repositorio principal permaneció intacto durante
+las mutaciones.
+
+#### Pruebas automatizadas
+
+Se implementaron ocho pruebas en
+`tests/parciales/test_api_md.py`.
+
+| Prueba | Resultado |
+|---|---|
+| `test_curl_de_un_get` | PASS |
+| `test_curl_de_un_post_lleva_cabecera_y_cuerpo` | PASS |
+| `test_regla_resume_longitud_y_formato` | PASS |
+| `test_las_rutas_se_documentan_bajo_su_operacion` | PASS |
+| `test_comprobar_detecta_un_documento_viejo` | PASS |
+| `test_comprobar_acepta_el_documento_nuevo` | PASS |
+| `test_todas_las_operaciones_tienen_ejemplos` | PASS |
+| `test_una_operacion_sin_ejemplos_se_nombra` | PASS |
+
+Las pruebas utilizan directorios temporales y monkeypatch
+para evitar modificaciones sobre la documentación original.
+
+Resultado de las pruebas parciales:
+
+```text
+8 passed in 2.50s
+```
+
+#### Validación integral
+
+| Comprobación | Resultado |
+|---|---|
+| Generación documental | PASS |
+| Comprobación documental | PASS |
+| Cobertura de operaciones | PASS |
+| Reproducibilidad documental | PASS |
+| Mutaciones controladas | 3 de 3 |
+| Pruebas parciales | 8 de 8 |
+| Suite global | 545 passed |
+| Pruebas omitidas | 3 |
+| Subtests aprobados | 227 |
+| Tiempo de ejecución global | 11.58 segundos |
+| Integridad de dependencias | PASS |
+| Comprobación de formato Git | PASS |
+
+Las tres pruebas omitidas corresponden a escenarios
+que requieren GEMINI_API_KEY.
+
+No se detectaron regresiones respecto de la línea base
+del bloque 44.
+
+#### Evolución de las pruebas del proyecto
+
+| Etapa | Pruebas aprobadas |
+|---|---:|
+| Bloque 42 | 502 |
+| Bloque 43 | 530 |
+| Bloque 44 | 537 |
+| Bloque 45 - Lección 1 | 545 |
+
+#### Reproducción de las evidencias
+
+Desde la raíz del proyecto, con el entorno virtual activo:
+
+```powershell
+python generar_api_md.py
+python generar_api_md.py --comprobar
+python -m pytest tests/parciales/test_api_md.py -q
+python -m pytest -q -rs
+python -m pip check
+```
+
+#### Decisiones de implementación
+
+- Utilizar OpenAPI como fuente del contrato técnico.
+- Ejecutar peticiones reales contra la aplicación mediante TestClient.
+- Evitar almacenar respuestas estáticas en el inventario de ejemplos.
+- Utilizar proveedores simulados para obtener resultados reproducibles.
+- Normalizar únicamente los identificadores dinámicos de trazabilidad.
+- Aislar temporalmente los registros generados durante las pruebas.
+- Rechazar operaciones que no dispongan de ejemplos ejecutables.
+- Mantener la documentación generada bajo control de versiones.
+- Detectar modificaciones manuales mediante comparación documental.
+- Ejecutar las mutaciones sobre copias independientes del proyecto.
+
+#### Alcance y limitaciones
+
+La referencia técnica documenta el comportamiento ejecutado
+en condiciones controladas con proveedores simulados.
+
+No certifica la calidad de las respuestas del modelo real
+ni el comportamiento de los proveedores externos.
+
+VyOps no dispone actualmente de rutas parametrizadas.
+Por esta razón, la prueba académica de asociación de rutas
+se adaptó a las operaciones municipales existentes.
+
+La respuesta HTTP 503 de GET `/salud` presenta una estructura
+diferente del contrato común de errores.
+
+Esta diferencia se documentó explícitamente sin modificar
+el comportamiento del servicio.
+
+El comprobador garantiza la presencia de ejemplos por operación,
+pero todavía no exige automáticamente un ejemplo por cada
+estado HTTP declarado.
+
+#### Estado de cierre de la lección
+
+La implementación, las pruebas negativas, las pruebas unitarias
+y la validación integral se encuentran aprobadas localmente.
+
 ---
 
 ## Derechos de autor y propiedad intelectual
