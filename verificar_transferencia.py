@@ -109,7 +109,7 @@ def estructura():
     )
 
 
-def meta_cumplida():
+def meta_independiente_cumplida():
     """Evalua la meta completa de la ultima pasada."""
     if not t.PASADAS:
         return False, "no hay pasadas"
@@ -127,6 +127,26 @@ def meta_cumplida():
         f"pasada {ultima['numero']}: "
         f"{ultima['minutos']:.2f} min; "
         f"{reg.resultado(ultima)}"
+    )
+
+
+def meta_cumplida():
+    """Selecciona el criterio segun la modalidad declarada.
+
+    No permite aprobar modalidades desconocidas.
+    La transferencia independiente conserva sus reglas
+    originales de tiempo, preguntas y autonomia.
+    """
+    modalidad = getattr(t, "MODALIDAD", None)
+
+    if modalidad == "independiente":
+        return meta_independiente_cumplida()
+
+    if modalidad == "homelab":
+        return cumple_homelab()
+
+    return False, (
+        f"Modalidad de transferencia no reconocida: {modalidad!r}"
     )
 
 
@@ -281,6 +301,239 @@ def productos_declarados():
 
     return True, (
         f"{declaradas} limitaciones del producto declaradas"
+    )
+
+
+def criterios_homelab():
+    """Evalua los diez criterios de transferencia tecnica de VyOps.
+
+    Comprueba la coherencia de las evidencias registradas.
+    No sustituye la verificacion fisica del respaldo externo
+    ni acredita autonomia de un lector independiente.
+    """
+    h = t.HOMELAB
+    pasadas = t.PASADAS
+    observaciones = t.OBSERVACIONES
+    evidencias = t.EVIDENCIAS_HOMELAB
+
+    numeros = [p["numero"] for p in pasadas]
+
+    resultados = {}
+
+    # HT-01: dos entornos limpios y diferenciados.
+    resultados["HT-01"] = (
+        numeros == [1, 2]
+        and h["entornos_limpios"] == numeros
+        and len({p["commit"] for p in pasadas}) == 2
+        and all(
+            re.fullmatch(r"[0-9a-f]{40}", p["commit"])
+            for p in pasadas
+        )
+    )
+
+    # HT-02: instalaciones desde cero registradas.
+    resultados["HT-02"] = (
+        numeros == [1, 2]
+        and h["instalaciones_desde_cero"] == numeros
+        and all(
+            p["sistema"].startswith("Ubuntu")
+            and p["python"] == "3.13.10"
+            for p in pasadas
+        )
+    )
+
+    # HT-03: respuesta obtenida dentro de la meta temporal.
+    resultados["HT-03"] = (
+        numeros == [1, 2]
+        and all(
+            reg.cumple_tiempo(p)
+            and type(p["segundos"]) is int
+            and 0 < p["segundos"] <= t.META["minutos"] * 60
+            and abs(p["minutos"] - p["segundos"] / 60) < 0.000001
+            for p in pasadas
+        )
+    )
+
+    # HT-04: ejecuciones satisfactorias de pytest.
+    resultados["HT-04"] = (
+        numeros == [1, 2]
+        and set(h["codigos_pytest"]) == set(numeros)
+        and all(
+            type(h["codigos_pytest"][n]) is int
+            and h["codigos_pytest"][n] == 0
+            for n in numeros
+        )
+        and all(
+            p["pruebas_aprobadas"] > 0
+            and p["subpruebas_aprobadas"] > 0
+            for p in pasadas
+        )
+        and "pasada2_pytest.txt" in evidencias
+        and "pasada2_pytest_exit.txt" in evidencias
+    )
+
+    # HT-05: reproducibilidad de los seis escenarios.
+    tareas = {
+        "tarea1", "tarea2", "tarea3",
+        "tarea4", "tarea5a", "tarea5b",
+    }
+
+    escenarios = h["escenarios"]
+
+    reproducibles = (
+        numeros == [1, 2]
+        and set(escenarios) == {1, 2}
+        and set(escenarios[1]) == tareas
+        and escenarios[1] == escenarios[2]
+    )
+
+    if reproducibles:
+        for p in pasadas:
+            clasificaciones = list(
+                escenarios[p["numero"]].values()
+            )
+
+            reproducibles = (
+                reproducibles
+                and clasificaciones.count("aprobado")
+                == p["escenarios_aprobados"]
+                and clasificaciones.count("parcial")
+                == p["escenarios_parciales"]
+                and clasificaciones.count("fallido")
+                == p["escenarios_fallidos"]
+                and all(
+                    f"pasada{p['numero']}_{tarea}.txt"
+                    in evidencias
+                    for tarea in tareas
+                )
+            )
+
+    resultados["HT-05"] = reproducibles
+
+    # HT-06: correcciones verificadas en los documentos.
+    correcciones = {
+        o["id"]
+        for o in observaciones
+        if o["causa"] != "producto"
+        and o["estado"] == "resuelta"
+    }
+
+    resultados["HT-06"] = (
+        len(correcciones) >= 6
+        and correcciones == set(h["correcciones"])
+        and arreglos_aplicados()[0]
+    )
+
+    # HT-07: integridad del respaldo registrado.
+    respaldo = h["respaldo"]
+
+    resultados["HT-07"] = (
+        respaldo["manifiesto"] == "SHA256SUMS_final.txt"
+        and bool(
+            re.fullmatch(r"[0-9a-f]{64}", respaldo["sha256"])
+        )
+        and respaldo["archivos_verificados"] == 40
+        and respaldo["archivos_incorrectos"] == 0
+        and respaldo["archivos_totales"] == 41
+        and len(evidencias) == 40
+        and all(
+            bool(re.fullmatch(r"[0-9a-f]{64}", huella))
+            for huella in evidencias.values()
+        )
+        and "SHA256SUMS_pasada1.txt" in evidencias
+        and len(pasadas) == 2
+        and pasadas[-1]["evidencias_verificadas"] == 40
+    )
+
+    # HT-08: limitaciones documentadas y trazables.
+    limitaciones = {}
+
+    for o in observaciones:
+        if o["causa"] == "producto":
+            limitaciones.setdefault(
+                o.get("ref"), []
+            ).append(o["id"])
+
+    ruta_limites = BASE_DIR / "docs" / "limitaciones.md"
+
+    texto_limites = (
+        ruta_limites.read_text(encoding="utf-8")
+        if ruta_limites.is_file()
+        else ""
+    )
+
+    resultados["HT-08"] = (
+        set(limitaciones) == {"LIM-10", "LIM-11"}
+        and limitaciones == h["limitaciones"]
+        and productos_declarados()[0]
+        and all(
+            referencia in texto_limites
+            for referencia in limitaciones
+        )
+        and all(
+            o.get("evidencia") in evidencias
+            for o in observaciones
+            if o["causa"] == "producto"
+        )
+    )
+
+    # HT-09: ninguna observacion pendiente.
+    resultados["HT-09"] = (
+        bool(observaciones)
+        and all(
+            o["estado"] in ("resuelta", "declarada")
+            for o in observaciones
+        )
+    )
+
+    # HT-10: limpieza y conservacion del entorno.
+    limpieza = h["limpieza"]
+
+    resultados["HT-10"] = (
+        limpieza["recursos_temporales_eliminados"] is True
+        and limpieza["puerto_8000_liberado"] is True
+        and limpieza["contenedores_antes"] == 11
+        and limpieza["contenedores_despues"]
+        == limpieza["contenedores_antes"]
+        and limpieza["contenedores_saludables_antes"] == 4
+        and limpieza["contenedores_saludables_despues"]
+        == limpieza["contenedores_saludables_antes"]
+        and evidencias.get("contenedores_antes.txt")
+        == evidencias.get("contenedores_despues_pasada2.txt")
+        and "contenedores_antes.txt" in evidencias
+        and "contenedores_despues_pasada2.txt" in evidencias
+        and evidencias.get("puertos_antes.txt")
+        == evidencias.get("puertos_despues_pasada2.txt")
+        and "puertos_antes.txt" in evidencias
+        and "puertos_despues_pasada2.txt" in evidencias
+    )
+
+    return {
+        criterio: bool(resultado)
+        for criterio, resultado in resultados.items()
+    }
+
+
+def cumple_homelab():
+    """Aprueba la modalidad solo si cumple los diez criterios."""
+    resultados = criterios_homelab()
+
+    fallidos = [
+        criterio
+        for criterio, aprobado in resultados.items()
+        if not aprobado
+    ]
+
+    if fallidos:
+        return False, (
+            "homelab: criterios incumplidos: "
+            + ", ".join(fallidos)
+        )
+
+    return True, (
+        "homelab: 10/10 criterios cumplidos; "
+        "transferencia tecnica acreditada; "
+        "autonomia independiente no evaluada"
     )
 
 

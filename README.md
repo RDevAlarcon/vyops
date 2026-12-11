@@ -412,6 +412,10 @@ del recorrido simulado, no la calidad del proveedor real.
 La referencia de endpoints, restricciones, respuestas y errores
 se encuentra en [docs/api.md](docs/api.md).
 
+En Windows PowerShell, utilizar `curl.exe` o los ejemplos
+Python con `httpx2` incluidos en la referencia de la API.
+En Ubuntu, utilizar los ejemplos Bash con curl o Python.
+
 El documento se genera automáticamente a partir del contrato
 OpenAPI y de peticiones ejecutadas contra la aplicación FastAPI,
 utilizando proveedores simulados.
@@ -573,9 +577,10 @@ en `docs/matriz_riesgos.md` y `docs/limites_seguridad.md`.
   para los directorios de datos de la API.
 - La guia incluye procedimientos para Windows PowerShell
   y Ubuntu 24.04.5 LTS.
-- La primera ejecucion tecnica en Ubuntu fue asistida.
-  No acredita una transferencia humana independiente.
-- La segunda pasada debe comprobar las instrucciones corregidas.
+- Las dos ejecuciones tecnicas en Ubuntu fueron asistidas.
+  No acreditan una transferencia humana independiente.
+- La segunda pasada confirmo las instrucciones corregidas
+  y la reproduccion de los ejemplos HTTP en Ubuntu.
 - La compatibilidad con otras distribuciones Linux no se certifica.
 
 Consultar las limitaciones y riesgos documentados en
@@ -6323,8 +6328,9 @@ BAEA2BA5CF3594F49592D9901051DE656BFB3D492937C93529DB12CA981F2070
 | Generación reproducible | PASS |
 | Comprobación sin modificar el documento | PASS |
 
-La equivalencia entre sistemas operativos se evaluará
-durante la prueba de transferencia.
+La compatibilidad de los ejemplos HTTP se comprobo en
+Windows y Ubuntu 24.04.5 LTS con Python 3.13.10.
+Esta comprobacion se limita a los escenarios ejecutados.
 
 #### Mutaciones controladas
 
@@ -6517,6 +6523,357 @@ estado HTTP declarado.
 La implementación, las pruebas negativas, las pruebas unitarias
 y la validación integral se encuentran aprobadas localmente.
 
+### Leccion 2 - Prueba de transferencia tecnica
+
+**Fecha:** 10 de diciembre de 2026.
+
+**Estado tecnico:** transferencia tecnica en homelab completada y validada integralmente.
+
+**Modalidad activa:** homelab.
+
+Dos pasadas asistidas en un entorno Ubuntu independiente
+del equipo habitual de desarrollo.
+
+La modalidad independiente conserva los requisitos originales
+de tiempo, preguntas al autor y autonomia del lector.
+
+#### Objetivo
+
+Comprobar que las instrucciones de instalacion, configuracion,
+arranque y consumo de la API permiten reproducir el prototipo
+en otro entorno operativo.
+
+#### Resultados comparativos
+
+| Indicador | Primera pasada | Segunda pasada |
+|---|---:|---:|
+| Python | 3.13.10 | 3.13.10 |
+| Instalacion de dependencias | 101.168 s | 88.466 s |
+| Primera respuesta fundamentada | 383 s | 437 s |
+| Pruebas aprobadas | 545 | 552 |
+| Pruebas omitidas | 3 | 3 |
+| Subpruebas aprobadas | 227 | 227 |
+| Escenarios aprobados | 4 | 4 |
+| Escenarios parciales | 1 | 1 |
+| Escenarios fallidos | 1 | 1 |
+| Meta temporal de 30 minutos | Cumplida | Cumplida |
+| Autonomia independiente | No evaluada | No evaluada |
+
+La medicion temporal comienza con la clonacion del repositorio
+y excluye la preparacion previa del interprete Python.
+
+La segunda instalacion reutilizo la cache de dependencias.
+La reduccion del tiempo no se atribuye a cambios del producto.
+
+#### Observaciones de transferencia
+
+| Clasificacion | Cantidad |
+|---|---:|
+| Observaciones totales | 10 |
+| Observaciones resueltas | 6 |
+| Observaciones declaradas | 4 |
+| Observaciones pendientes | 0 |
+| Limitaciones unicas | 2 |
+
+Las observaciones T-01 a T-06 corresponden a mejoras de
+documentacion y compatibilidad del entorno.
+
+Las observaciones T-07 y T-09 corresponden a LIM-10:
+pertinencia del documento recuperado.
+
+Las observaciones T-08 y T-10 corresponden a LIM-11:
+suficiencia del fragmento recuperado.
+
+#### Validacion HTTP multiplataforma
+
+| Entorno y cliente | Resultado |
+|---|---:|
+| Windows con Python | 10/10 |
+| Ubuntu con Bash | 10/10 |
+| Ubuntu con Python | 10/10 |
+| HTTP 500 mediante excepciones controladas | 2/2 |
+
+Las comprobaciones externas verificaron los estados HTTP
+esperados y la estructura de las respuestas.
+
+Las tareas funcionales de transferencia evaluaron ademas
+la pertinencia y suficiencia del contenido recuperado.
+
+Los escenarios HTTP 500 se comprobaron dentro del proceso
+mediante excepciones controladas.
+
+#### Archivos y trazabilidad
+
+| Archivo | Proposito |
+|---|---|
+| `transferencia.py` | Registro estructurado de pasadas y observaciones. |
+| `registrar_transferencia.py` | Generacion del registro documental. |
+| `verificar_transferencia.py` | Verificacion de criterios de transferencia. |
+| `docs/prueba_transferencia.md` | Registro generado de la actividad. |
+| `docs/limitaciones.md` | Limitaciones y evidencias asociadas. |
+
+Consultar el [registro de transferencia](docs/prueba_transferencia.md)
+y las [limitaciones conocidas](docs/limitaciones.md).
+
+#### Integridad y limpieza del entorno
+
+Se conservaron 40 evidencias verificadas mediante SHA-256
+y su manifiesto de integridad fuera del repositorio.
+
+Los recursos temporales identificados durante la actividad
+fueron eliminados del entorno Ubuntu.
+
+No se modificaron los servicios productivos del servidor.
+
+#### Alcance de la validacion
+
+- Las dos pasadas utilizaron el recuperador simulado.
+- No constituyen una certificacion del recuperador real con ChromaDB.
+- LIM-10 y LIM-11 permanecen vigentes.
+- El cumplimiento temporal por si solo no acredita TRA-2.
+- La modalidad homelab exige diez criterios tecnicos adicionales.
+- La modalidad independiente exige autonomia y cero preguntas al autor.
+- La actividad CORE completara la trazabilidad con la matriz de riesgos.
+
+#### Validacion historica previa a la adaptacion
+
+Fecha de validacion: 2026-12-10.
+
+| Comprobacion | Resultado |
+|---|---|
+| Pruebas globales aprobadas | 557 |
+| Pruebas omitidas | 3 |
+| Subpruebas aprobadas | 227 |
+| Pruebas fallidas | 0 |
+| Tiempo de ejecucion global | 13.32 s |
+| Pruebas de transferencia | 5/5 |
+| Mutaciones controladas | 5/5 |
+| Archivos conservados durante las mutaciones | 7/7 |
+| Referencia API vigente | PASS |
+| Verificador README | 8/8 |
+| Verificador de riesgos | 6/6 |
+| Verificador de transferencia original | 5/6 |
+| Integridad Git | PASS |
+
+Huella historica anterior a la adaptacion: 3a78e1d0eac8.
+
+##### Mutaciones controladas
+
+| Mutacion | Regla | Resultado |
+|---|---|---|
+| Pregunta adicional | TRA-2 y TRA-3 | PASS |
+| Observacion incoherente | TRA-3 | PASS |
+| Correccion documental inexistente | TRA-4 | PASS |
+| Producto sin referencia a limitacion | TRA-5 | PASS |
+| Registro desactualizado | TRA-6 | PASS |
+
+Las mutaciones se ejecutaron sobre copias aisladas en memoria.
+Los datos y archivos originales conservaron su integridad.
+
+##### Pruebas automatizadas
+
+Archivo: `tests/parciales/test_transferencia.py`.
+
+- `test_la_meta_exige_tiempo_y_cero_preguntas`.
+- `test_las_preguntas_de_cada_pasada_coinciden`.
+- `test_una_pregunta_de_mas_se_detecta`.
+- `test_un_producto_sin_limitacion_no_pasa`.
+- `test_la_huella_cambia_si_cambia_una_observacion`.
+
+Resultado: 5 pruebas aprobadas en 0.07 segundos.
+
+##### Cierre tecnico
+
+La transferencia tecnica se considera completada mediante
+la modalidad alternativa ejecutada por el autor en el homelab.
+
+Las 40 evidencias verificadas corresponden al respaldo
+acumulado de ambas pasadas, no exclusivamente a la segunda.
+
+Estado de esta validacion historica: Completado.
+
+
+#### Adaptacion metodologica de transferencia de VyOps
+
+Fecha de validacion: 2026-12-10.
+
+VyOps incorpora dos modalidades de transferencia:
+
+| Modalidad | Criterio | Resultado |
+|---|---|---|
+| Independiente | Tiempo, cero preguntas y autonomia | No acreditada |
+| Homelab | Diez criterios de transferencia tecnica | Aprobada |
+
+La modalidad activa es homelab.
+
+La adaptacion conserva las mediciones originales y no convierte
+las preguntas no evaluadas en cero preguntas.
+
+##### Criterios de aceptacion homelab
+
+| ID | Criterio | Resultado |
+|---|---|---|
+| HT-01 | Dos entornos limpios | PASS |
+| HT-02 | Instalaciones desde cero | PASS |
+| HT-03 | Primera respuesta dentro de 30 minutos | PASS |
+| HT-04 | Suite de pruebas aprobada | PASS |
+| HT-05 | Reproducibilidad de escenarios | PASS |
+| HT-06 | Correcciones documentales verificadas | PASS |
+| HT-07 | Integridad del respaldo registrado | PASS |
+| HT-08 | Limitaciones documentadas y trazables | PASS |
+| HT-09 | Ausencia de observaciones pendientes | PASS |
+| HT-10 | Limpieza y conservacion del entorno | PASS |
+
+Resultado de los criterios homelab: 10/10.
+
+##### Resultados de la adaptacion
+
+| Indicador | Resultado |
+|---|---|
+| Verificador de transferencia adaptado | 6/6 |
+| Criterios homelab | 10/10 |
+| Pruebas originales de transferencia | 5/5 |
+| Nuevas pruebas de transferencia | 15/15 |
+| Total de pruebas de transferencia | 20/20 |
+| Mutaciones originales | 5/5 |
+| Mutaciones homelab | 10/10 |
+| Mutaciones de huella | 4/4 |
+| Mutaciones acumuladas | 19/19 |
+| Archivos conservados en mutaciones homelab | 8/8 |
+| Evidencias externas verificadas | 40/40 |
+| Observaciones pendientes | 0 |
+| Limitaciones unicas declaradas | 2 |
+| Integridad Git | PASS |
+
+Huella vigente del registro: ccc224c27aad.
+
+##### Pruebas adicionales de transferencia
+
+Archivo: `tests/parciales/test_transferencia.py`.
+
+- `test_homelab_cumple_los_diez_criterios`.
+- `test_homelab_rechaza_cada_criterio_incumplido`.
+- `test_modalidad_homelab_aprueba_tra2`.
+- `test_modalidad_independiente_rechaza_asistencia`.
+- `test_modalidad_independiente_acepta_meta_original`.
+- `test_modalidad_desconocida_es_rechazada`.
+
+La prueba parametrizada de incumplimiento cubre los diez
+criterios HT de manera individual.
+
+Resultado acumulado: 20 pruebas aprobadas en 0.22 segundos.
+
+##### Integridad del registro y las evidencias
+
+El registro incorpora a su huella la modalidad activa,
+las modalidades disponibles, los datos homelab y las
+40 huellas SHA-256 de las evidencias externas.
+
+El manifiesto final fue verificado fisicamente antes
+de incorporar sus datos al registro.
+
+SHA-256 del manifiesto:
+
+dfb0c3f84f643c8d7ee65c84d57c92e664e0c136b79fdc4ed51b30cf56f15923
+
+El respaldo contiene 40 archivos verificados y el
+manifiesto final, con un total de 41 archivos.
+
+El verificador del repositorio comprueba la coherencia
+del registro, no recalcula los archivos externos.
+
+##### Reproduccion de las comprobaciones
+
+Desde la raiz del proyecto, con el entorno virtual activo:
+
+```powershell
+python registrar_transferencia.py --escribir
+python verificar_transferencia.py
+python -m pytest tests/parciales/test_transferencia.py -q
+```
+
+Consultar el [registro generado](docs/prueba_transferencia.md).
+
+##### Alcance de la adaptacion
+
+- La reproducibilidad no equivale a exito funcional.
+- No se acredita autonomia de un lector independiente.
+- No se certifica el comportamiento del recuperador real.
+- No se certifica el estado actual del homelab.
+- La huella del registro no constituye una firma digital.
+- Las limitaciones LIM-10 y LIM-11 permanecen vigentes.
+
+##### Validacion integral definitiva de la leccion 2
+
+Fecha de validacion: 2026-12-10.
+
+| Comprobacion | Resultado |
+|---|---|
+| Pruebas globales aprobadas | 572 |
+| Pruebas omitidas | 3 |
+| Subpruebas aprobadas | 227 |
+| Pruebas fallidas | 0 |
+| Tiempo de ejecucion global | 10.33 s |
+| Pruebas de transferencia | 20/20 |
+| Mutaciones controladas acumuladas | 19/19 |
+| Verificador README | 8/8 |
+| Verificador transferencia | 6/6 |
+| Verificador riesgos | 6/6 |
+| Criterios homelab | 10/10 |
+| Referencia API vigente | PASS |
+| Integridad de dependencias | PASS |
+| Integridad Git | PASS |
+
+Las tres pruebas omitidas corresponden a escenarios
+que requieren GEMINI_API_KEY.
+
+No se detectaron regresiones en la suite global.
+
+Huella vigente del registro de transferencia: ccc224c27aad.
+
+Huella vigente de la matriz de riesgos: 995b942e36c3.
+
+##### Evolucion de las pruebas del proyecto
+
+| Etapa | Pruebas aprobadas |
+|---|---:|
+| Bloque 42 | 502 |
+| Bloque 43 | 530 |
+| Bloque 44 | 537 |
+| Bloque 45 - Leccion 1 | 545 |
+| Segunda pasada de transferencia | 552 |
+| Validacion original de transferencia | 557 |
+| Validacion definitiva homelab | 572 |
+
+##### Reproduccion de la validacion integral
+
+```powershell
+python generar_api_md.py --comprobar
+python verificar_readme.py
+python verificar_transferencia.py
+python verificar_riesgos.py
+python -m pytest tests/parciales/test_transferencia.py -q
+python -m pytest -q -rs
+python -m pip check
+git diff --check
+```
+
+##### Estado de cierre
+
+La transferencia tecnica en homelab cumple los diez
+criterios de aceptacion definidos para VyOps.
+
+Las dos pasadas, las correcciones documentales, las
+evidencias y las limitaciones conservan su trazabilidad.
+
+La modalidad independiente conserva sus requisitos
+originales y no se considera acreditada.
+
+Las limitaciones LIM-10 y LIM-11 permanecen vigentes
+y seran incorporadas a la trazabilidad de la actividad CORE.
+
+Estado tecnico de la leccion 2: Completado.
+
 ---
 
 ## Derechos de autor y propiedad intelectual
@@ -6530,5 +6887,3 @@ El código fuente, la documentación y los materiales originales están protegid
 Para más información, consulta el archivo [LICENSE](LICENSE).
 
 Este proyecto se desarrolla en el contexto académico del programa SkillNest, sin perjuicio de las condiciones de propiedad intelectual aplicables al programa.
-
----
