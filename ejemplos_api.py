@@ -1,4 +1,4 @@
-﻿"""Ejemplos ejecutables de la API de VyOps.
+"""Ejemplos ejecutables de la API de VyOps.
 
 Cada ejemplo define una peticion HTTP y las condiciones
 necesarias para ejecutarla.
@@ -137,3 +137,28 @@ EJEMPLOS = [
         "escenario": "error_interno",
     },
 ]
+
+# Significado de los campos de la respuesta de salud.
+# Los contratos HTTP 200 y 503 tienen campos diferentes.
+SALUD_CAMPOS = {
+    "estado": (
+        "ok cuando existe un modelo disponible; "
+        "error cuando no existe."
+    ),
+    "modelo_activo": (
+        "Modelo activo: simulado, real o respaldo. "
+        "Con HTTP 503, ninguno."
+    ),
+    "entorno": (
+        "Entorno de ejecucion del servicio. "
+        "Presente en HTTP 200."
+    ),
+    "modelo": (
+        "Estado de configuracion de GEMINI_API_KEY: "
+        "configurado o sin clave. Presente en HTTP 200."
+    ),
+    "motivo": (
+        "Motivo de indisponibilidad del modelo. "
+        "Presente en HTTP 503."
+    ),
+}

@@ -1,4 +1,4 @@
-﻿"""Genera docs/api.md ejecutando ejemplos contra VyOps.
+"""Genera docs/api.md ejecutando ejemplos contra VyOps.
 
 Uso:
     python generar_api_md.py
@@ -21,7 +21,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from ejemplos_api import EJEMPLOS
+from ejemplos_api import EJEMPLOS, SALUD_CAMPOS
 from servicio.main import app
 from servidor_e2e import dependencias_simuladas
 
@@ -74,10 +74,10 @@ def curl(ej):
     metodo = ej["metodo"].upper()
     url = shlex.quote(f"{BASE}{ej['ruta']}")
 
-    orden = f"curl -s {url}"
+    orden = f"curl -sS -i {url}"
 
     if metodo != "GET" or "json" in ej:
-        orden = f"curl -s -X {metodo} {url}"
+        orden = f"curl -sS -i -X {metodo} {url}"
 
     if "json" in ej:
         cuerpo = json.dumps(
@@ -92,6 +92,34 @@ def curl(ej):
         )
 
     return orden
+
+
+def python_de(ej):
+    """Genera una peticion Python equivalente al ejemplo curl."""
+    metodo = ej["metodo"].upper()
+    url = f"{BASE}{ej['ruta']}"
+
+    argumentos = [repr(url)]
+
+    if "json" in ej:
+        argumentos.append(f"json={ej['json']!r}")
+
+    argumentos.append(
+        "timeout=10" if metodo == "GET" else "timeout=15"
+    )
+
+    argumentos.append("trust_env=False")
+
+    llamada = (
+        f"httpx2.{metodo.lower()}"
+        f"({', '.join(argumentos)})"
+    )
+
+    return (
+        'python -c "import httpx2; '
+        f'r = {llamada}; '
+        'print(r.status_code, r.json())"'
+    )
 
 
 def ejecutar(cliente, ej):
@@ -229,13 +257,20 @@ def seccion_ejemplo(cliente, ej):
             "**Condicion controlada:** excepcion provocada "
             "en la capa de servicio mediante TestClient y mock.",
             "",
-            "Este fallo no se reproduce solamente con curl.",
+            "Este fallo no se reproduce solamente con curl "
+            "ni con el cliente Python sin provocar la excepcion.",
             "",
         ]
 
     lineas += [
         "```bash",
         curl(ej),
+        "```",
+        "",
+        "En Windows PowerShell, o si prefieres Python:",
+        "",
+        "```powershell",
+        python_de(ej),
         "```",
         "",
         f"Respuesta: estado **{estado}**.",
@@ -247,6 +282,27 @@ def seccion_ejemplo(cliente, ej):
     ]
 
     return lineas
+
+
+def datos_extra(ruta):
+    """Documenta campos adicionales del contrato de salud."""
+
+    if ruta != "/salud":
+        return []
+
+    lineas = [
+        "**Campos de la respuesta**",
+        "",
+        "| Campo | Significado |",
+        "|---|---|",
+    ]
+
+    for nombre, significado in SALUD_CAMPOS.items():
+        lineas.append(
+            f"| `{nombre}` | {significado} |"
+        )
+
+    return lineas + [""]
 
 
 def seccion_operacion(cliente, spec, metodo, ruta, op):
@@ -358,8 +414,9 @@ def seccion_operacion(cliente, spec, metodo, ruta, op):
             f"| {codigo} | {significado} | {modelo} |"
         )
 
+    lineas.append("")
+    lineas += datos_extra(ruta)
     lineas += [
-        "",
         "**Ejemplos**",
         "",
     ]
@@ -552,6 +609,10 @@ def documento():
         "Los comandos curl utilizan sintaxis POSIX "
         "(Linux, Ubuntu o Git Bash).",
         "",
+        "La opcion -i muestra las cabeceras y el estado HTTP.",
+        "La opcion -sS oculta la barra de progreso sin "
+        "ocultar errores de transporte.",
+        "",
         "En Windows PowerShell se puede utilizar "
         "Invoke-RestMethod para las peticiones normales.",
         "",
@@ -569,6 +630,131 @@ def documento():
         "",
         "Los escenarios controlados requieren las "
         "condiciones indicadas en cada ejemplo.",
+        "",
+        "### Reproducir HTTP 503",
+        "",
+        "Detener primero cualquier instancia de VyOps que "
+        "utilice el puerto 8000.",
+        "",
+        "Utilizar una terminal nueva, con el entorno virtual "
+        "activo y desde la raiz del repositorio.",
+        "",
+        "Seleccionar el modelo real sin credenciales "
+        "y deshabilitar el respaldo.",
+        "",
+        'La configuracion se aplica exclusivamente al proceso Python.',
+        '',
+        'Se deshabilita la carga de dotenv para evitar recuperar',
+        'credenciales almacenadas en el archivo .env.',
+        '',
+        'No modificar ni eliminar el archivo .env existente.',
+        '',
+        '**Windows PowerShell:**',
+        '',
+        '```powershell',
+        "@'",
+        'import os',
+        '',
+        'os.environ["ENTORNO"] = "desarrollo"',
+        'os.environ["MODELO"] = "real"',
+        'os.environ["GEMINI_API_KEY"] = ""',
+        'os.environ["PERMITIR_RESPALDO"] = "0"',
+        'os.environ["PYTHON_DOTENV_DISABLED"] = "1"',
+        '',
+        'os.environ.pop("GOOGLE_API_KEY", None)',
+        '',
+        'assert not os.environ.get("GEMINI_API_KEY")',
+        'assert not os.environ.get("GOOGLE_API_KEY")',
+        'assert os.environ["PERMITIR_RESPALDO"] == "0"',
+        '',
+        'print("Credenciales deshabilitadas: PASS")',
+        'print("Respaldo deshabilitado: PASS")',
+        'print("Carga dotenv deshabilitada: PASS")',
+        '',
+        'import uvicorn',
+        '',
+        'uvicorn.run(',
+        '    "servicio.main:app",',
+        '    host="127.0.0.1",',
+        '    port=8000,',
+        '    access_log=False,',
+        ')',
+        "'@ | python -",
+        '```',
+        '',
+        '**Linux Bash:**',
+        '',
+        '```bash',
+        "python - <<'PY'",
+        'import os',
+        '',
+        'os.environ["ENTORNO"] = "desarrollo"',
+        'os.environ["MODELO"] = "real"',
+        'os.environ["GEMINI_API_KEY"] = ""',
+        'os.environ["PERMITIR_RESPALDO"] = "0"',
+        'os.environ["PYTHON_DOTENV_DISABLED"] = "1"',
+        '',
+        'os.environ.pop("GOOGLE_API_KEY", None)',
+        '',
+        'assert not os.environ.get("GEMINI_API_KEY")',
+        'assert not os.environ.get("GOOGLE_API_KEY")',
+        'assert os.environ["PERMITIR_RESPALDO"] == "0"',
+        '',
+        'print("Credenciales deshabilitadas: PASS")',
+        'print("Respaldo deshabilitado: PASS")',
+        'print("Carga dotenv deshabilitada: PASS")',
+        '',
+        'import uvicorn',
+        '',
+        'uvicorn.run(',
+        '    "servicio.main:app",',
+        '    host="127.0.0.1",',
+        '    port=8000,',
+        '    access_log=False,',
+        ')',
+        'PY',
+        '```',
+        '',
+        'El procedimiento se ha validado funcionalmente en Windows.',
+        'La variante Bash debe comprobarse en la segunda pasada.',
+        '',
+        "Desde una segunda terminal, ejecutar las peticiones "
+        "de los ejemplos E-09 y E-10.",
+        "",
+        "En PowerShell, utilizar curl.exe para observar "
+        "el estado HTTP de la respuesta de salud:",
+        "",
+        "```powershell",
+        "curl.exe -sS -i http://127.0.0.1:8000/salud",
+        "```",
+        "",
+        'Para comprobar POST /consultas desde PowerShell:',
+        '',
+        '```powershell',
+        '$cuerpo = @{',
+        '    pregunta = "Cual es el horario de atencion presencial los viernes?"',
+        '} | ConvertTo-Json -Compress',
+        '',
+        '$cuerpo | curl.exe -sS -i --max-time 15 `',
+        '    -X POST http://127.0.0.1:8000/consultas `',
+        '    -H "Content-Type: application/json" `',
+        '    --data-binary "@-"',
+        '```',
+        '',
+        "El resultado esperado es HTTP 503.",
+        "",
+        "GET /salud devuelve su contrato especial de error.",
+        "POST /consultas devuelve el contrato ErrorRespuesta "
+        "con codigo MODELO_NO_DISPONIBLE.",
+        "",
+        "No se necesitan credenciales reales para este escenario.",
+        "",
+        "Detener el servidor con Ctrl+C y cerrar la terminal "
+        "utilizada para esta configuracion temporal.",
+        "",
+        "Para volver al funcionamiento normal, iniciar "
+        "una nueva terminal y seguir el arranque E2E "
+        "simulado descrito en el README.",
         "",
     ]
 

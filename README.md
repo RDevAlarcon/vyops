@@ -6,7 +6,7 @@
 
 ## Guia tecnica vigente de VyOps
 
-**Unidad 3.6 - Bloque 44 | Diciembre de 2026**
+**Unidad 3.6 - Bloque 45 | Diciembre de 2026**
 
 VyOps es un prototipo academico de asistente documental municipal
 que recibe consultas en lenguaje natural mediante una API HTTP.
@@ -23,6 +23,7 @@ en esta version.
 - Python 3.13.10.
 - Git para obtener y verificar el repositorio.
 - Windows PowerShell como entorno local de referencia.
+- Ubuntu 24.04.5 LTS como entorno adicional de validacion tecnica.
 - Conexion a Internet para instalar las dependencias iniciales.
 - Puerto TCP 8000 disponible para la API.
 - Puerto TCP 8080 disponible para la interfaz mediante Docker.
@@ -62,11 +63,49 @@ de `requirements.txt` y las herramientas de pruebas.
 Instalar solamente las dependencias de ejecucion no garantiza
 la disponibilidad de pytest.
 
-En Linux, activar el entorno virtual mediante:
+#### Instalacion en Linux
+
+Procedimiento comprobado en Ubuntu 24.04.5 LTS.
+
+Se requiere disponer de Python 3.13.10 con soporte para
+entornos virtuales, Git y curl.
+
+Comprobar primero la version del interprete:
 
 ```bash
-source .venv/bin/activate
+python --version
 ```
+
+Si la version no coincide, utilizar un interprete independiente
+de Python 3.13.10. No sustituir el Python del sistema operativo.
+
+Clonar el repositorio desde un directorio de trabajo:
+
+```bash
+git clone https://github.com/RDevAlarcon/vyops.git
+cd vyops
+```
+
+Crear el entorno virtual e instalar las dependencias:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python -m pip check
+```
+
+El resultado esperado de pip check es:
+
+```text
+No broken requirements found.
+```
+
+Si el interprete correcto no se encuentra en PATH,
+utilizar su ruta absoluta para crear el entorno virtual.
+
+No es necesario instalar dependencias de VyOps globalmente
+ni utilizar privilegios administrativos.
 
 Los comandos restantes se ejecutan desde la raiz del repositorio,
 con el entorno virtual activo.
@@ -172,6 +211,58 @@ No exponerlo publicamente.
 
 Mantener esta terminal abierta durante las comprobaciones HTTP.
 
+#### Arranque E2E en localhost
+
+En Linux, utilizar una terminal Bash con el entorno virtual
+activo y ejecutar desde la raiz del repositorio:
+
+```bash
+export ENTORNO="desarrollo"
+export MODELO="simulado"
+export GEMINI_API_KEY=""
+export PERMITIR_RESPALDO="0"
+unset GOOGLE_API_KEY
+```
+
+Comprobar que el puerto de la API se encuentra disponible:
+
+```bash
+ss -ltnp '( sport = :8000 )'
+```
+
+En un servidor compartido, restringir la escucha a localhost
+para evitar exponer el prototipo a otras interfaces de red.
+
+```bash
+python - <<'PY'
+import uvicorn
+from servidor_e2e import dependencias_simuladas
+from servicio.main import app
+
+with dependencias_simuladas():
+    uvicorn.run(
+        app,
+        host="127.0.0.1",
+        port=8000,
+        access_log=False,
+    )
+PY
+```
+
+Resultado esperado:
+
+```text
+Application startup complete.
+Uvicorn running on http://127.0.0.1:8000
+```
+
+Mantener esta terminal abierta durante las comprobaciones.
+
+Para detener el servidor, pulsar Ctrl+C.
+
+Este procedimiento no requiere modificar el firewall,
+crear contenedores ni configurar un proxy inverso.
+
 #### Modalidad RAG real
 
 Configurar una credencial valida y seleccionar el modelo real.
@@ -250,7 +341,31 @@ Comprobar el estado de la API:
 curl.exe -i http://127.0.0.1:8000/salud
 ```
 
+En Linux, realizar la comprobacion equivalente:
+
+```bash
+curl -sS -i --max-time 10 http://127.0.0.1:8000/salud
+```
+
+La opcion -i muestra las cabeceras y el codigo de estado HTTP.
+La opcion -sS evita la barra de progreso sin ocultar errores.
+
 Resultado esperado: HTTP 200, estado ok y modelo activo simulado.
+
+Para ejecutar una consulta documental desde Bash:
+
+```bash
+curl -sS -i --max-time 30 \
+    -X POST http://127.0.0.1:8000/consultas \
+    -H "Content-Type: application/json" \
+    -d '{"pregunta":"Cual es el horario de atencion presencial los viernes?"}'
+```
+
+La respuesta debe incluir el horario de los viernes,
+una cita documental, la fuente correspondiente y un trace_id.
+
+Un codigo HTTP 200 no garantiza por si solo que la respuesta
+sea pertinente o que el contexto recuperado sea suficiente.
 
 Abrir http://127.0.0.1:8000/docs en el navegador.
 
@@ -456,8 +571,12 @@ en `docs/matriz_riesgos.md` y `docs/limites_seguridad.md`.
   para un entorno productivo.
 - La composicion principal no declara volumenes persistentes
   para los directorios de datos de la API.
-- La guia se ha preparado para Windows PowerShell.
-  La reproduccion completa en Linux requiere validacion propia.
+- La guia incluye procedimientos para Windows PowerShell
+  y Ubuntu 24.04.5 LTS.
+- La primera ejecucion tecnica en Ubuntu fue asistida.
+  No acredita una transferencia humana independiente.
+- La segunda pasada debe comprobar las instrucciones corregidas.
+- La compatibilidad con otras distribuciones Linux no se certifica.
 
 Consultar las limitaciones y riesgos documentados en
 `docs/limites_seguridad.md` y `docs/matriz_riesgos.md`.
