@@ -12,6 +12,7 @@ import sys
 import textwrap
 
 import riesgos
+import transferencia
 from pathlib import Path
 
 from ataques import ATAQUES
@@ -508,7 +509,21 @@ def limites_declarados(
         )
     )
 
-    conocidos = en_codigo | documentados
+    # Las observaciones de producto de transferencia
+    # representan limitaciones funcionales conocidas.
+    # Las incidencias de entorno y documentacion no
+    # constituyen limitaciones del producto.
+    en_transferencia = {
+        observacion["id"]
+        for observacion in transferencia.OBSERVACIONES
+        if observacion["causa"] == "producto"
+    }
+
+    conocidos = (
+        en_codigo
+        | documentados
+        | en_transferencia
+    )
 
     for r in lista:
         if r["estado"] in ("parcial", "aceptada"):

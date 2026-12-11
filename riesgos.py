@@ -457,14 +457,15 @@ RIESGOS = [
         "id": "R12",
         "riesgo": (
             "Recuperacion documental incorrecta "
-            "o semanticamente imprecisa"
+            "o semanticamente imprecisa, con contexto insuficiente"
         ),
         "probabilidad": 3,
         "impacto": 4,
         "mitigacion": (
             "Sin mitigacion especifica verificada "
             "contra errores semanticos de recuperacion "
-            "en la version actual."
+            "en la version actual. Se documentan LIM-10 y LIM-11 "
+            "como limitaciones observadas en el recuperador simulado."
         ),
         "evidencia": [
             "limite:R12",
@@ -474,13 +475,24 @@ RIESGOS = [
             "probabilidad": 3,
             "impacto": 4,
         },
-        "limites": ["R12"],
+        "limites": [
+            "R12",
+            "T-07",
+            "T-08",
+            "T-09",
+            "T-10",
+        ],
         "nota": (
             "La recuperacion puede seleccionar fragmentos "
             "que coincidan con la consulta sin representar "
             "correctamente su significado. Las pruebas "
             "funcionales existentes no certifican toda "
             "la pertinencia semantica del contexto. "
+            "T-07 y T-09 documentan la seleccion de una "
+            "fuente no pertinente. T-08 y T-10 documentan "
+            "la recuperacion de contexto insuficiente. "
+            "Los hallazgos corresponden al modo simulado "
+            "y no certifican el comportamiento de ChromaDB. "
             "Se acepta esta limitacion exclusivamente "
             "para el prototipo academico."
         ),
@@ -489,7 +501,8 @@ RIESGOS = [
             "revisar semanalmente hasta 20 consultas "
             "durante la operacion piloto, comprobando "
             "la pertinencia de los fragmentos recuperados "
-            "respecto de la intencion de cada consulta."
+            "respecto de la intencion de cada consulta y la "
+            "suficiencia del contexto recuperado."
         ),
     },
 ]

@@ -534,6 +534,25 @@ No representan fallos inesperados del generador.
 
 ### Decisiones
 
+El registro consolidado de decisiones vigentes, sus alternativas
+descartadas, costos y evidencias se encuentra en
+[docs/decisiones.md](docs/decisiones.md).
+
+- **D-01 - RAG como estrategia de personalizacion.** Recuperar evidencia documental sin modificar los pesos del modelo.
+- **D-02 - Gemini como proveedor generativo.** Considerar calidad, costo y disponibilidad.
+- **D-03 - Recuperacion vectorial mediante ChromaDB.** Mantener un indice documental persistente para el RAG real.
+- **D-04 - Orquestacion modular.** Utilizar LangChain y LangGraph para separar responsabilidades y flujos.
+- **D-05 - FastAPI y contratos HTTP.** Validar entradas, respuestas y errores mediante contratos explicitos.
+- **D-06 - Docker y separacion de componentes.** Mantener la API y la interfaz en contenedores independientes.
+- **D-07 - Proveedores simulados.** Permitir pruebas reproducibles sin consumir servicios externos.
+- **D-08 - Errores y respaldo explicitos.** Evitar sustituciones silenciosas del proveedor.
+- **D-09 - Defensa en capas.** Aplicar controles de entrada, contexto, salida y fundamentacion.
+- **D-10 - Supervision humana y versionado.** Registrar versiones de prompts y verificar decisiones humanas en flujos demostrativos.
+- **D-11 - Logging y privacidad.** Mantener registros estructurados, sanitizados y asociados a trazas.
+- **D-12 - Documentacion automatica de la API.** Generar la referencia tecnica mediante ejemplos ejecutables.
+
+#### Resumen de compromisos tecnicos
+
 | Decision | Justificacion | Coste o compromiso |
 |---|---|---|
 | FastAPI para la API HTTP | Contratos tipados, validacion de entradas y documentacion OpenAPI. | Requiere mantener esquemas y contratos coherentes. |
@@ -559,6 +578,31 @@ en `docs/matriz_riesgos.md` y `docs/limites_seguridad.md`.
 
 
 ### Limitaciones
+
+El inventario consolidado, sus origenes, efectos, riesgos y
+decisiones se encuentra en
+[docs/limitaciones.md](docs/limitaciones.md).
+
+- **LIM-01:** No distingue todas las consultas ambiguas de entrada.
+- **LIM-02:** No distingue todos los marcadores adversariales de sus usos legitimos.
+- **LIM-03:** No garantiza la deteccion de todas las instrucciones adversariales.
+- **LIM-04:** No detecta todas las variantes semanticas ni tecnicas de ofuscacion.
+- **LIM-05:** No verifica completamente la fundamentacion semantica de afirmaciones adicionales.
+- **LIM-06:** No interpreta todas las cantidades expresadas mediante palabras.
+- **LIM-07:** No comprueba automaticamente la vigencia ni la veracidad del corpus.
+- **LIM-08:** No garantiza la disponibilidad real del proveedor Gemini.
+- **LIM-09:** No garantiza la pertinencia semantica de todos los fragmentos recuperados.
+- **LIM-10:** El recuperador simulado puede seleccionar un documento no pertinente.
+- **LIM-11:** El recuperador simulado puede seleccionar un fragmento insuficiente del documento correcto.
+
+Los hallazgos LIM-10 y LIM-11 fueron reproducidos en las dos
+pasadas de transferencia en homelab y mediante pruebas
+automatizadas de regresion.
+
+Estas pruebas no acreditan una mitigacion ni certifican
+la recuperacion vectorial real con ChromaDB.
+
+#### Restricciones generales del prototipo
 
 - El corpus municipal es ficticio y no representa normativa
   municipal oficial ni informacion ciudadana real.
@@ -6873,6 +6917,187 @@ Las limitaciones LIM-10 y LIM-11 permanecen vigentes
 y seran incorporadas a la trazabilidad de la actividad CORE.
 
 Estado tecnico de la leccion 2: Completado.
+
+
+### Leccion 3 - CORE: decisiones y limitaciones
+
+**Unidad:** 3.6.
+
+**Estado tecnico:** Validado localmente.
+
+#### Objetivo
+
+Consolidar las decisiones tecnicas y las limitaciones
+conocidas del prototipo, manteniendo su trazabilidad
+con los riesgos, las evidencias y las pruebas automatizadas.
+
+#### Documentos y verificadores
+
+| Componente | Archivo |
+|---|---|
+| Registro de decisiones | [docs/decisiones.md](docs/decisiones.md) |
+| Inventario de limitaciones | [docs/limitaciones.md](docs/limitaciones.md) |
+| Matriz de riesgos | [docs/matriz_riesgos.md](docs/matriz_riesgos.md) |
+| Verificador de decisiones | `verificar_decisiones.py` |
+| Verificador de riesgos | `verificar_riesgos.py` |
+| Regresiones de recuperacion | `tests/parciales/test_recuperar.py` |
+
+#### Inventario consolidado
+
+| Indicador | Cantidad |
+|---|---:|
+| Decisiones vigentes | 12 |
+| Campos por decision | 6 |
+| Limitaciones conocidas | 11 |
+| Origenes de limitaciones | 13 |
+| Riesgos registrados | 12 |
+| Referencias de evidencia | 32 |
+| Observaciones de producto de transferencia | 4 |
+| Limitaciones unicas de transferencia | 2 |
+
+#### Actualizacion de riesgos
+
+Se amplio R12 para incorporar las observaciones T-07,
+T-08, T-09 y T-10, asociadas a LIM-10 y LIM-11.
+
+Se conservaron las puntuaciones inherentes y residuales,
+las evidencias existentes y el estado de aceptacion
+del riesgo dentro del alcance academico.
+
+El verificador de riesgos incorpora las observaciones
+de producto de transferencia como origen adicional
+de limitaciones conocidas.
+
+Huella anterior: 995b942e36c3.
+
+Huella actual: bbbd5842ba6b.
+
+#### Pruebas de regresion
+
+Se incorporaron las siguientes pruebas:
+
+- `test_limitacion_lim_10_documento_no_pertinente`.
+- `test_limitacion_lim_11_contexto_insuficiente`.
+
+Ambas utilizan el corpus existente, el recuperador
+simulado y la generacion documental determinista.
+
+Las pruebas comprueban la reproduccion de los hallazgos
+y las fuentes citadas, no la correccion de los defectos.
+
+Resultado: 8 pruebas de recuperacion aprobadas,
+incluidas las 2 nuevas regresiones, en 1.52 segundos.
+
+#### Evolucion de las verificaciones
+
+| Etapa | Decisiones | Riesgos |
+|---|---:|---:|
+| Diagnostico inicial | 4/7 | 6/6 |
+| Ampliacion de R12 | 5/7 | 4/6 |
+| Incorporacion de transferencia | 5/7 | 5/6 |
+| Regeneracion de la matriz | 5/7 | 6/6 |
+| Regresiones de recuperacion | 5/7 | 6/6 |
+| Decisiones incorporadas al README | 6/7 | 6/6 |
+| Limitaciones incorporadas al README | 7/7 | 6/6 |
+
+Las fallas intermedias fueron esperadas y permitieron
+comprobar la deteccion de inconsistencias documentales.
+
+#### Validacion documental
+
+- Verificador de decisiones: 7/7.
+- Verificador README: 8/8.
+- Verificador de riesgos: 6/6 en su ultima ejecucion.
+- Integridad Git: PASS.
+
+#### Reproduccion de las comprobaciones
+
+```powershell
+python verificar_decisiones.py
+python verificar_riesgos.py
+python verificar_readme.py
+python -m pytest tests/parciales/test_recuperar.py -q
+```
+
+#### Alcance
+
+- Se conserva el comportamiento funcional del prototipo.
+- No se modifican los algoritmos de recuperacion.
+- No se modifican las puntuaciones de riesgo.
+- Las regresiones no consumen la API de Gemini.
+- La validacion real del proveedor se realiza por separado.
+- La actividad CORE requiere completar las mutaciones,
+  las pruebas automatizadas y la validacion integral.
+
+
+#### Resultados de la validacion integral
+
+Fecha de validacion: 11 de diciembre de 2026.
+
+| Componente | Resultado |
+|---|---|
+| Verificador de decisiones | 7/7 - PASS |
+| Verificador de riesgos | 6/6 - PASS |
+| Verificador README | 8/8 - PASS |
+| Verificador de transferencia | 6/6 - PASS |
+| Total comprobaciones | 27/27 |
+| Mutaciones detectadas | 6/6 |
+| Archivos intactos durante mutaciones | 272/272 |
+| Pruebas globales aprobadas | 581 |
+| Pruebas omitidas | 3 |
+| Subpruebas aprobadas | 227 |
+| Pruebas fallidas | 0 |
+| Tiempo de ejecucion global | 10.79 segundos |
+| Dependencias | Sin conflictos |
+| Integridad Git | PASS |
+
+#### Pruebas de mutacion
+
+| Caso | Defecto introducido | Regla detectada |
+|---|---|---|
+| M01 | D-03 sin costo | DEC-1 y DEC-2 |
+| M02 | D-06 con alternativas insuficientes | DEC-2 |
+| M03 | D-04 omitida del README | DEC-3 |
+| M04 | MP-01 con limitacion no registrada | DEC-4 |
+| M05 | LIM-03 asociada a R99 inexistente | DEC-5 |
+| M06 | LIM-05 omitida del README | DEC-6 |
+
+Las seis mutaciones fueron detectadas correctamente.
+Se utilizaron copias temporales independientes.
+
+Los 272 archivos originales seleccionados conservaron
+sus huellas SHA-256. Las copias fueron eliminadas.
+
+#### Pruebas automatizadas del CORE
+
+Archivo: `tests/parciales/test_decisiones.py`.
+
+- Lectura de decisiones y sus campos.
+- Deteccion de decisiones sin costo.
+- Lectura del inventario de limitaciones.
+- Cobertura de los origenes declarados.
+- Deteccion de limitaciones no registradas.
+- Validacion de identificadores exactos.
+- Trazabilidad de los origenes en los riesgos.
+
+Resultado parcial: 7 pruebas aprobadas en 1.38 segundos.
+
+La actividad incorpora 9 pruebas nuevas respecto
+de la leccion anterior: 7 del verificador y 2
+regresiones de recuperacion.
+
+#### Estado y alcance de la validacion
+
+La validacion tecnica local del CORE es satisfactoria.
+
+La comprension documental por una persona independiente
+permanece sin evaluar.
+
+Las tres pruebas omitidas corresponden a la validacion
+del proveedor real con GEMINI_API_KEY.
+
+La validacion real de Gemini se realizara por separado
+antes del Gate 3.
 
 ---
 

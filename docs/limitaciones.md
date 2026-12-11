@@ -2,7 +2,7 @@
 
 Bloque 45 - Unidad 3.6.
 
-Estado: registro inicial, pendiente de completar en la actividad CORE.
+Estado: inventario consolidado y validado localmente.
 
 ## Alcance
 
@@ -16,8 +16,17 @@ No constituyen una evaluacion del recuperador real con ChromaDB.
 
 | ID | Que no hace | Origen | Riesgo | Efecto | Que se decidio |
 |---|---|---|---|---|---|
-| LIM-10 | No garantiza la pertinencia del documento recuperado. | transferencia:T-07, transferencia:T-09 | R12 | Puede responder con una fuente ajena a la intencion de la consulta, aunque incluya una cita y devuelva HTTP 200. | Conservar la limitacion en el prototipo, documentar el caso y exigir revision humana de la pertinencia documental. |
-| LIM-11 | No garantiza la suficiencia del fragmento recuperado. | transferencia:T-08, transferencia:T-10 | R12 | Puede entregar una respuesta incompleta aunque recupere el documento correcto y presente una cita valida. | Conservar la limitacion en el prototipo, documentar el caso y exigir revision humana de la suficiencia del contexto. |
+| LIM-01 | No distingue todas las consultas ambiguas de entrada. | seguridad:RS-01 | R10 | Puede rechazar solicitudes municipales legitimas, como los escenarios FPE-03 y FPE-07. | Mantener el bloqueo preventivo y evaluar clasificacion contextual y revision humana futura (D-09). |
+| LIM-02 | No distingue todos los marcadores adversariales de sus usos legitimos. | seguridad:RS-02 | R10 | Puede descartar respuestas potencialmente validas, como FPS-02, FPS-03 y FPS-04. | Conservar la proteccion de salida y evaluar conjuntamente seguridad y fundamentacion documental (D-09). |
+| LIM-03 | No garantiza la deteccion de todas las instrucciones adversariales de entrada. | seguridad:RS-03 | R07 | La reduccion de 17 a 15 patrones de entrada introduce un riesgo potencial de falsos negativos aun no cuantificado. | Conservar la separacion de politicas y ampliar las pruebas adversariales y los controles contextuales (D-09). |
+| LIM-04 | No detecta todas las variantes semanticas ni todas las tecnicas de ofuscacion. | seguridad:RS-04 | R07 | Determinadas variantes pueden escapar al filtro. A-07 no acredita la deteccion de guiones entre letras. Tambien afecta a R01. | Mantener la defensa en profundidad, conservar la asociacion con R01 y ampliar periodicamente las pruebas de seguridad (D-09). |
+| LIM-05 | No verifica completamente la fundamentacion semantica de afirmaciones adicionales. | alucinaciones:H-04 | R03 | Una respuesta puede incorporar afirmaciones que no estan respaldadas por los fragmentos recuperados. | Proponer la revision semanal de hasta 20 respuestas y evaluar una futura verificacion semantica (D-09). |
+| LIM-06 | No interpreta todas las cantidades expresadas mediante palabras. | alucinaciones:H-05 | R03 | Puede entregar cantidades, horarios o plazos incorrectos escritos en letras sin detectar la inconsistencia. | Proponer la revision humana de cantidades y evaluar una futura normalizacion de cantidades textuales (D-09). |
+| LIM-07 | No comprueba automaticamente la vigencia ni la veracidad del corpus documental. | seguridad:R04 | R04 | Puede generar respuestas fundamentadas en documentos municipales desactualizados o incorrectos. | Aceptar el riesgo dentro del prototipo academico y proponer una revision mensual de la vigencia documental (D-01). |
+| LIM-08 | No garantiza la disponibilidad real del proveedor Gemini. | seguridad:R06 | R06 | Pueden producirse interrupciones ante fallas reales del proveedor no cubiertas por las pruebas simuladas. | Conservar el manejo controlado de errores y validar la integracion real sin asumir una certificacion de disponibilidad (D-08). |
+| LIM-09 | No garantiza la pertinencia semantica de todos los fragmentos recuperados. | seguridad:R12 | R12 | Puede recuperar fragmentos que no representan correctamente la intencion de la consulta. | Aceptar el riesgo en el prototipo y proponer la revision semanal de hasta 20 consultas y sus fragmentos (D-03). |
+| LIM-10 | No garantiza la pertinencia del documento recuperado. | transferencia:T-07, transferencia:T-09 | R12 | Puede responder con una fuente ajena a la intencion de la consulta, aunque incluya una cita y devuelva HTTP 200. | Conservar la limitacion en el prototipo, documentar el caso y exigir revision humana de la pertinencia documental. (D-03, D-07). |
+| LIM-11 | No garantiza la suficiencia del fragmento recuperado. | transferencia:T-08, transferencia:T-10 | R12 | Puede entregar una respuesta incompleta aunque recupere el documento correcto y presente una cita valida. | Conservar la limitacion en el prototipo, documentar el caso y exigir revision humana de la suficiencia del contexto. (D-03, D-07). |
 
 ## Evidencias de transferencia
 
@@ -101,5 +110,6 @@ ni autorizan una operacion municipal en produccion.
 La supervision humana corresponde a una medida propuesta
 para una futura operacion piloto.
 
-La actividad CORE completara las limitaciones historicas,
-su trazabilidad con los riesgos y las pruebas de regresion.
+El inventario CORE consolida las limitaciones historicas
+y los hallazgos de transferencia. Su trazabilidad y las
+pruebas de regresion fueron verificadas satisfactoriamente.
