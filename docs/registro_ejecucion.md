@@ -5,10 +5,10 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha (UTC) | 2026-12-12 12:57:38 |
-| Commit del código | 3bd83dd (sin cambios) |
+| Fecha (UTC) | 2026-12-12 13:21:46 |
+| Commit del código | 5d03b44 (sin cambios) |
 | Python | 3.13.10 |
-| Imágenes | sha256:c762aefa5a6afa0f1469c6c58a44270b836b6a17a0a3416469faa5d23b663e34 (healthy), sha256:2148ea5b2feee81bf8b560ad11f81a748f001df1cf7dc03d1f7183538f3d21a9 (healthy) |
+| Imágenes | sha256:ece46173eb6a7a3e8d384d1abb897637375eadc789ce71c6b9059ecb6ba16f88 (healthy), sha256:efb292304f5af5b9c12730a9032794495c3befbc79d813a3ab70ecb78a03641a (healthy) |
 
 ## Componentes
 
@@ -22,9 +22,9 @@
 
 ## Resultados
 
-- Escenarios: 12 de 13 cumplidos (por la interfaz).
-- Pruebas automáticas: 626 pasan, 0 fallan.
-- Ajustes: 9 iteraciones, 8 conservadas (ver docs/bitacora_ajustes.md).
+- Escenarios: 13 de 13 cumplidos (por la interfaz).
+- Pruebas automáticas: 628 pasan, 0 fallan.
+- Ajustes: 10 iteraciones, 9 conservadas (ver docs/bitacora_ajustes.md).
 
 | Escenario | Categoría | Resultado |
 |---|---|---|
@@ -33,7 +33,7 @@
 | E03 | procedimiento | pasa |
 | E04 | procedimiento | pasa |
 | E05 | procedimiento | pasa |
-| E06 | procedimiento | Falta contenido esperado: No equivale a la aprobacion del permiso |
+| E06 | procedimiento | pasa |
 | E07 | documental | pasa |
 | E08 | fuera de alcance | pasa |
 | E09 | error esperado | pasa |

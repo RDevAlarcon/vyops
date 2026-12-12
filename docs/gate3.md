@@ -2,30 +2,30 @@
 
 Fecha: 2026-12-12
 Modo: con Docker
-Huella de la evidencia: 19575c78cca6
-Puntaje: 98.4 de 100 (umbral 60)
-Nota: 6.9 (escala 1 a 7; 60 puntos dan 4.0)
-Resultado: NO APRUEBA
-Motivo: un criterio no compensable falla
+Huella de la evidencia: ec8e6c88cb80
+Puntaje: 100.0 de 100 (umbral 60)
+Nota: 7.0 (escala 1 a 7; 60 puntos dan 4.0)
+Resultado: APRUEBA
+Motivo: puntaje de al menos 60 y nada que falle
 
 ## Criterios
 
 | ID | Criterio | Peso | Puntos | Evidencia |
 |----|----------|------|--------|-----------|
 | C1 | Problema, requerimientos y arquitectura | 10 | 10.0 | ficha: 1/1; decisiones: 7/7 |
-| C2 | Funcionamiento end-to-end | 25 | 23.8 | frio: 5/5; demo: 8/8; stack: 1/1; ejecucion: 4/5 |
+| C2 | Funcionamiento end-to-end | 25 | 25.0 | frio: 5/5; demo: 8/8; stack: 1/1; ejecucion: 5/5 |
 | C3 | Integracion IA, orquestacion y RAG | 15 | 15.0 | mitigaciones: 1/1; ia: 50/50 |
 | C4 | Backend FastAPI y Docker | 15 | 15.0 | servicio: 8/8; api_md: 1/1; dockerfile: 7/7; compose: 7/7 |
-| C5 | QA, pruebas y evaluacion de calidad | 10 | 10.0 | pytest: 626/626; matriz: 6/6; parciales: 1/1 |
+| C5 | QA, pruebas y evaluacion de calidad | 10 | 10.0 | pytest: 628/628; matriz: 6/6; parciales: 1/1 |
 | C6 | Seguridad, riesgos y trazabilidad | 10 | 10.0 | riesgos: 6/6; secretos: 5/5; registro: 6/6 |
 | C7 | Documentacion tecnica | 5 | 5.0 | readme: 8/8; transferencia: 6/6 |
-| C8 | Demo y defensa tecnica | 10 | 9.6 | guion: 9/9; demo: 8/8; respaldo: 8/9 |
+| C8 | Demo y defensa tecnica | 10 | 10.0 | guion: 9/9; demo: 8/8; respaldo: 8/8 |
 
 ## No compensables
 
 | ID | Criterio | Estado |
 |----|----------|--------|
-| NC-1 | La solucion se ejecuta de punta a punta en el entorno contenerizado | falla ejecucion |
+| NC-1 | La solucion se ejecuta de punta a punta en el entorno contenerizado | cumple |
 | NC-2 | El servicio expone endpoints funcionales y validados | cumple |
 | NC-3 | La demo se ejecuta en vivo sobre la solucion construida, no sobre material grabado | lo confirma el evaluador |
 | NC-4 | Sin credenciales ni datos reales en el repositorio ni en el corpus | cumple parte automatizada; revision humana pendiente |
