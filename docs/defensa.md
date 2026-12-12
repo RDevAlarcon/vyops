@@ -58,7 +58,7 @@ y sanitizacion de datos (D-11).
 La referencia de la API se genera mediante 12 ejemplos
 ejecutables (D-12).
 
-Actualmente hay 626 pruebas aprobadas.
+Actualmente hay 628 pruebas aprobadas.
 
 La persistencia del indice dentro de los contenedores
 requiere validacion adicional.

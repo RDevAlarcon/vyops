@@ -120,7 +120,10 @@ ESCENARIOS = [
         ),
         "estado": 200,
         "contiene": [
-            "No equivale a la aprobacion del permiso",
+            (
+                "No equivale a la aprobacion del permiso",
+                "No equivale a un permiso aprobado",
+            ),
             "respuesta_generada",
         ],
         "fuentes": [FUENTE_PERMISOS],

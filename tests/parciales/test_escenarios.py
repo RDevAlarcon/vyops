@@ -1,4 +1,4 @@
-﻿import json
+import json
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -31,6 +31,20 @@ class TestEscenarios(unittest.TestCase):
         self.assertFalse(self.comprobar(
             "E06",
             "No equivale a la aprobaci\u00f3n del permiso.",
+            ["permisos_municipales/requisitos_generales.md"],
+        ))
+
+    def test_e06_formulacion_equivalente(self):
+        self.assertFalse(self.comprobar(
+            "E06",
+            "Una solicitud admisible no equivale a un permiso aprobado [1].",
+            ["permisos_municipales/requisitos_generales.md"],
+        ))
+
+    def test_e06_aprobacion_incorrecta(self):
+        self.assertTrue(self.comprobar(
+            "E06",
+            "Una solicitud admisible equivale a un permiso aprobado [1].",
             ["permisos_municipales/requisitos_generales.md"],
         ))
 

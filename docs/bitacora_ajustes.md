@@ -40,18 +40,23 @@
 | 8 | Diferencias textuales y fuentes adicionales con Gemini real | evaluador | Normalizar texto y validar fuentes obligatorias y complementarias justificadas por el corpus | 4 de 13 | 12 de 13 | conservar |
 | 9 | Correspondencia incorrecta entre citas numericas y fuentes publicas | empaquetado | Publicar exclusivamente fuentes citadas y ajustar su numeracion | 12 de 13 | 13 de 13 | conservar |
 
+| 10 | E06: falso negativo por equivalencia textual | evaluador | Admitir una formulacion equivalente respaldada por el corpus e incorporar dos pruebas de regresion | 12 de 13 | 13 de 13 | conservar |
+
 ## Validacion final con Gemini real
 
 - Fecha: 12-12-2026.
 - Entorno: Docker Compose con Gemini real.
-- Pruebas automatizadas: 626 aprobadas.
+- Pruebas automatizadas: 628 aprobadas.
 - Pruebas omitidas: 3.
 - Subpruebas: 227 aprobadas.
-- Primera ejecucion: 13 de 13 en 44,200 segundos.
-- Segunda ejecucion: 13 de 13 en 44,222 segundos.
+- Primera ejecucion: 13 de 13 en 45,659 segundos.
+- Segunda ejecucion: 13 de 13 en 44,557 segundos.
 - Repetibilidad: confirmada.
 - Codigo de salida: 0.
 - Guion de defensa: 9 de 9 comprobaciones.
 - La iteracion 8 obtuvo 12 de 13 y 11 de 13 en dos ejecuciones.
 - La iteracion 9 obtuvo 13 de 13 en ambas ejecuciones.
+- La iteracion 10 corrigio el falso negativo de E06.
+- Antes del ajuste se obtuvieron 13 de 13 y 12 de 13.
+- Despues del ajuste se obtuvieron 13 de 13 en ambas ejecuciones.
 - Se conservaron las preguntas originales, el corpus y el prompt.

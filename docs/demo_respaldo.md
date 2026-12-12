@@ -12,7 +12,7 @@ comparaciones reproducibles entre ejecuciones.
 Este respaldo no sustituye la demostracion
 con Gemini real requerida para la entrega.
 
-Huella del respaldo: cb2b0e6f4ffa
+Huella del respaldo: 264cac85cab7
 
 ## PASO-1 Servicio vivo
 
@@ -62,10 +62,7 @@ Respuesta (200):
 {
   "estado": "respuesta_generada",
   "fuentes": [
-    "atencion_ciudadana/canales_horarios.md",
-    "gestion_solicitudes/cancelacion_solicitudes.md",
-    "permisos_municipales/requisitos_generales.md",
-    "reclamos_sugerencias/ingreso_clasificacion.md"
+    "atencion_ciudadana/canales_horarios.md"
   ],
   "respuesta": "4. Asistente virtual VyOps\n\nVyOps proporciona orientacion automatizada sobre los\nprocedimientos documentados de Valle Claro.\n\nPuede:\n- Responder preguntas sobre requisitos y procedimientos.\n- Explicar los estados de las solicitudes.\n- Orientar sobre los canales de atencion.\n- Indicar cuando corresponde supervision humana.\n\nNo puede:\n- Aprobar solicitudes por iniciativa propia.\n- Cancelar expedientes sin autorizacion.\n- Inventar estados administrativos.\n- Acceder a informacion restringida sin controles de acceso.\n- Garantizar resultados de tramites.\n\nLa consulta informativa puede estar disponible las 24 horas\ncuando el servicio tecnico se encuentre operativo. [1]",
   "trace_id": "<trace_id generado>"
