@@ -7,17 +7,10 @@
 !LICENSE
 
 # API HTTP de VyOps.
+# Código fuente completo del servicio HTTP.
 !servicio/
 servicio/**
-!servicio/__init__.py
-!servicio/main.py
-!servicio/esquemas.py
-!servicio/logica.py
-!servicio/errores.py
-!servicio/config.py
-!servicio/contratos.py
-!servicio/modelo_simulado.py
-!servicio/respaldo.py
+!servicio/*.py
 
 # Motor RAG y componentes de soporte.
 !servicio_vyops_rag.py

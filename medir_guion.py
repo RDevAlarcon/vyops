@@ -376,8 +376,49 @@ def diapositivas(texto):
     return True, f"{len(filas)} diapositivas cubren las 5 secciones"
 
 
+def demo_coincide(texto):
+    """GUION-8: comprueba la sincronizacion con el ensayo."""
+    import ensayo_demo
+
+    listados = re.findall(
+        r"^- (PASO-\d+) (.+)$",
+        cuerpo_de(texto, "demo"),
+        re.M,
+    )
+
+    if not listados:
+        return False, (
+            "la seccion Demo no lista pasos PASO-n"
+        )
+
+    reales = [
+        (p["id"], p["titulo"])
+        for p in ensayo_demo.PASOS
+    ]
+
+    if len(listados) != len(reales):
+        return False, (
+            f"el guion lista {len(listados)} pasos "
+            f"y la demo tiene {len(reales)}"
+        )
+
+    for (id_g, t_g), (id_d, t_d) in zip(
+        listados, reales
+    ):
+        if id_g != id_d or normal(t_g) != normal(t_d):
+            return False, (
+                f"{id_g} dice '{t_g}' "
+                f"y la demo '{t_d}'"
+            )
+
+    return True, (
+        f"los {len(reales)} pasos coinciden "
+        "con ensayo_demo.py"
+    )
+
+
 def pendientes_y_secretos(texto):
-    """GUION-8: detecta pendientes y secretos."""
+    """GUION-9: detecta pendientes y secretos."""
     if PENDIENTE.search(texto):
         return False, "quedan marcas de pendiente"
 
@@ -387,7 +428,7 @@ def pendientes_y_secretos(texto):
 
 
 def main():
-    """Ejecuta las ocho reglas del medidor."""
+    """Ejecuta las nueve reglas del medidor."""
     if not GUION.exists():
         print(f"no existe {GUION}")
         return 1
@@ -402,7 +443,8 @@ def main():
         ("GUION-5", "cifras", cifras),
         ("GUION-6", "tecnologias", tecnologias),
         ("GUION-7", "diapositivas", diapositivas),
-        ("GUION-8", "pendientes y secretos", pendientes_y_secretos),
+        ("GUION-8", "demo", demo_coincide),
+        ("GUION-9", "pendientes y secretos", pendientes_y_secretos),
     ]
 
     cumplidas = 0

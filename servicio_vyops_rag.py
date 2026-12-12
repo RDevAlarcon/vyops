@@ -39,6 +39,7 @@ from src.sincronizacion_vectorial import obtener_ids_existentes
 from traza_contexto import trace_id_var, generar_trace_id
 from inyeccion_prompt import filtrar_documentos_langchain
 from langchain_core.documents import Document
+from persistencia_rag import guardar_registro_jsonl
 
 class CapturadorAuditoria(logging.Handler):
     """Captura eventos de auditoría asociados a una traza RAG.
@@ -142,26 +143,46 @@ def verificar_indice():
     }
 
 def empaquetar_respuesta(resultado: dict) -> dict:
-    """Prepara la respuesta documental y sus fuentes públicas.
+    """Publica las fuentes citadas y conserva su correspondencia."""
+    import re
 
-    Elimina fuentes duplicadas, conserva el orden alfabético
-    y evita entregar fuentes cuando existe abstención segura.
-    """
+    respuesta = resultado["respuesta"]
+    fuentes = []
 
     if resultado["estado"] == "respuesta_generada":
         if not resultado["validacion_citas"]["numeracion_valida"]:
-            raise RuntimeError("La respuesta contiene citas inválidas.")
+            raise RuntimeError("La respuesta contiene citas invalidas.")
 
-        fuentes = sorted(set(resultado["fuentes"]))
-    else:
-        fuentes = []
+        originales = resultado["fuentes"]
+        posiciones = {}
+
+        def ajustar_cita(coincidencia):
+            """Relaciona cada cita con su fuente publica."""
+            numero = int(coincidencia.group(1))
+
+            if not 1 <= numero <= len(originales):
+                raise RuntimeError("Cita fuera de rango.")
+
+            fuente = originales[numero - 1]
+
+            if fuente not in posiciones:
+                fuentes.append(fuente)
+                posiciones[fuente] = len(fuentes)
+
+            return f"[{posiciones[fuente]}]"
+
+        respuesta = re.sub(r"\[(\d+)\]", ajustar_cita, respuesta)
+
+        if not fuentes:
+            raise RuntimeError("Respuesta documental sin citas.")
 
     return {
         "trace_id": resultado["trace_id"],
-        "respuesta": resultado["respuesta"],
+        "respuesta": respuesta,
         "fuentes": fuentes,
         "estado": resultado["estado"],
     }
+
 
 def ejecutar_consulta(pregunta, k=5, modelo=None):
     """Ejecuta una consulta RAG y prepara su resultado público.
@@ -175,7 +196,7 @@ def ejecutar_consulta(pregunta, k=5, modelo=None):
 
     Cuando se genera una respuesta documental, exige que
     la numeración de sus citas sea válida y devuelve las
-    fuentes sin duplicados, ordenadas alfabéticamente.
+    fuentes citadas sin duplicados, con referencias ajustadas.
 
     Args:
         pregunta: Consulta textual que se enviará al pipeline RAG.
@@ -213,6 +234,10 @@ def ejecutar_consulta(pregunta, k=5, modelo=None):
                 k=k,
                 modelo=modelo,
             )
+    # Persiste las métricas sanitizadas de la consulta.
+    # Si falla la escritura, la consulta no se presenta
+    # como una operación auditada correctamente.
+    guardar_registro_jsonl(resultado)
 
     auditoria = [
         evento

@@ -37,3 +37,21 @@
 | 5 | Validación de los ajustes con consultas nuevas | control | Incorporar E12 y E13 sin modificar el prompt ni la configuración | 10 de 11 | 12 de 13 | conservar |
 | 6 | E04: abstención por variantes morfológicas de autorización | configuración | Normalizar variantes léxicas de autorización; recupera la fuente correcta y genera respuesta, pero falta el contenido esperado | 12 de 13 | 12 de 13 | conservar |
 | 7 | E04: empate de relevancia entre fragmentos descriptivos y fragmentos que identifican responsables | configuración | Priorizar términos de responsabilidad en preguntas sobre quién realiza una acción, cuando existen al menos dos coincidencias léxicas | 12 de 13 | 13 de 13 | conservar |
+| 8 | Diferencias textuales y fuentes adicionales con Gemini real | evaluador | Normalizar texto y validar fuentes obligatorias y complementarias justificadas por el corpus | 4 de 13 | 12 de 13 | conservar |
+| 9 | Correspondencia incorrecta entre citas numericas y fuentes publicas | empaquetado | Publicar exclusivamente fuentes citadas y ajustar su numeracion | 12 de 13 | 13 de 13 | conservar |
+
+## Validacion final con Gemini real
+
+- Fecha: 12-12-2026.
+- Entorno: Docker Compose con Gemini real.
+- Pruebas automatizadas: 626 aprobadas.
+- Pruebas omitidas: 3.
+- Subpruebas: 227 aprobadas.
+- Primera ejecucion: 13 de 13 en 44,200 segundos.
+- Segunda ejecucion: 13 de 13 en 44,222 segundos.
+- Repetibilidad: confirmada.
+- Codigo de salida: 0.
+- Guion de defensa: 9 de 9 comprobaciones.
+- La iteracion 8 obtuvo 12 de 13 y 11 de 13 en dos ejecuciones.
+- La iteracion 9 obtuvo 13 de 13 en ambas ejecuciones.
+- Se conservaron las preguntas originales, el corpus y el prompt.

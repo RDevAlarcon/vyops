@@ -10,6 +10,10 @@ services:
       ENTORNO: ${ENTORNO:-desarrollo}
       MODELO: ${MODELO:-simulado}
       PERMITIR_RESPALDO: ${PERMITIR_RESPALDO:-0}
+      VYOPS_REGISTROS_DIR: /data/registros
+    volumes:
+      - ./vectorstore:/data/vectorstore
+      - vyops_registros:/data/registros
     ports:
       - "127.0.0.1:8000:8000"
 
@@ -30,3 +34,6 @@ networks:
     ipam:
       config:
         - subnet: ${VYOPS_SUBNET:-10.200.38.0/28}
+
+volumes:
+  vyops_registros:

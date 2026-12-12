@@ -531,6 +531,67 @@ la ejecución corresponden a escenarios HTTP 500
 provocados deliberadamente como parte de las pruebas.
 
 No representan fallos inesperados del generador.
+#### Evaluacion del Gate 3
+
+Comprobar el guion de la defensa:
+
+```powershell
+python medir_guion.py
+```
+
+Ensayar la demostracion automatizada:
+
+```powershell
+python ensayo_demo.py
+```
+
+Generar y comprobar el respaldo:
+
+```powershell
+python ensayo_demo.py --respaldo
+python ensayo_demo.py --comprobar
+```
+
+Ejecutar la evaluacion local del Gate 3:
+
+```powershell
+python verificar_gate3.py
+python verificar_gate3.py --escribir
+```
+
+Ejecutar la evaluacion con Docker:
+
+```powershell
+python verificar_gate3.py --con-docker
+python verificar_gate3.py --con-docker --escribir
+```
+
+Ejecutar las pruebas parciales:
+
+```powershell
+python -m pytest tests/parciales/test_guion.py -q
+python -m pytest tests/parciales/test_ensayo_demo.py -q
+python -m pytest tests/parciales/test_gate3.py -q
+```
+
+El ensayo utiliza proveedores simulados y requiere los puertos 8000 y 8001 libres.
+
+La evaluacion con Docker requiere Docker operativo y los puertos del stack disponibles.
+
+El verificador utiliza los siguientes codigos de salida:
+
+| Codigo | Significado |
+|---|---|
+| 0 | Evaluacion automatizada aprobada. |
+| 1 | Evaluacion no aprobada o error de ejecucion. |
+| 2 | Evaluacion provisional por fuentes omitidas. |
+
+El informe generado se encuentra en `docs/gate3.md`.
+
+La evaluacion automatizada no sustituye la revision humana de los requisitos no compensables.
+
+La demostracion admite las modalidades autorizadas: defensa segun SkillNest o video end-to-end sobre VyOps con cinco consultas y Gemini real.
+
 
 ### Decisiones
 
@@ -652,6 +713,13 @@ Consultar las limitaciones y riesgos documentados en
 | `docs/diario_de_friccion.md` | Hallazgos del ejercicio de documentacion. |
 | `contar_friccion.py` | Contador de fricciones documentales. |
 | `verificar_readme.py` | Verificador de coherencia documental. |
+| `medir_guion.py` | Verificador del guion de defensa. |
+| `ensayo_demo.py` | Ensayo automatizado de la demostracion. |
+| `rubrica_gate3.py` | Criterios y requisitos del Gate 3. |
+| `verificar_gate3.py` | Evaluacion automatizada del Gate 3. |
+| `docs/defensa.md` | Guion de la defensa tecnica. |
+| `docs/demo_respaldo.md` | Respaldo reproducible de la demo. |
+| `docs/gate3.md` | Informe generado de evaluacion. |
 | `Dockerfile` | Construccion de la imagen de la API. |
 | `compose.yaml` | Composicion principal de servicios. |
 | `compose.pruebas.yaml` | Configuracion simulada para pruebas HTTP. |

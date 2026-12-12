@@ -43,8 +43,8 @@ COMPONENTES = [
     ),
     (
         "Recuperación",
-        "simulado",
-        "RecuperadorSimulado en servidor_e2e.py",
+        "real",
+        "ChromaDB con embeddings de Gemini",
     ),
     (
         "Corpus documental",

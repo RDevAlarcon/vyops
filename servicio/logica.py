@@ -12,13 +12,17 @@ def obtener_salud() -> dict[str, str]:
     return {"estado": "ok"}
 
 
+
 def responder(pregunta: str) -> dict:
     """Ejecuta una consulta utilizando el modelo seleccionado."""
 
     with _bloqueo_consultas:
-        from servicio_vyops_rag import ejecutar_consulta
-
+        # Comprobar primero la disponibilidad del modelo.
+        # Si no está disponible, evita cargar las dependencias RAG.
         modelo = elegir_modelo()
+
+        # Cargar el pipeline únicamente cuando puede ejecutarse.
+        from servicio_vyops_rag import ejecutar_consulta
 
         resultado = ejecutar_consulta(
             pregunta,

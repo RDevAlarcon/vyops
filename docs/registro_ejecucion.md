@@ -45,33 +45,24 @@
 
 ## Qué se observó
 
-La recuperación documental simulada depende de la coincidencia
-léxica entre las consultas y los fragmentos del corpus.
+La recuperación vectorial mediante ChromaDB y la generación
+con Gemini real permitieron ejecutar los 13 escenarios
+documentales a través de la interfaz web.
 
-La normalización de variantes de autorización y la priorización
-de términos de responsabilidad permitieron resolver las
-dificultades observadas en el escenario E04, sin introducir
-regresiones en los demás escenarios.
+La normalización del evaluador y la corrección de la
+correspondencia entre citas y fuentes permitieron alcanzar
+13 de 13 escenarios en dos ejecuciones consecutivas,
+sin modificar las preguntas originales, el corpus ni el prompt.
 
 ## Qué no se probó
 
-Esta ejecución no valida la recuperación vectorial real con
-ChromaDB y embeddings de Gemini, ni la generación de respuestas
-mediante el modelo real.
+No se evaluaron cargas concurrentes, condiciones de producción
+ni consultas sobre documentación municipal real.
 
-Los 13 escenarios se cumplieron con el componente de respaldo
-activo: 12 consultas utilizaron ModeloRespaldo y un escenario
-comprobó la validación de entrada mediante HTTP 422.
-
-El respaldo se activó explícitamente mediante MODELO=real y
-PERMITIR_RESPALDO=1 ante la ausencia de GEMINI_API_KEY.
-
-Las tres pruebas del contrato del modelo real se omitieron
-por falta de credenciales. Tampoco se evaluó el comportamiento
-con múltiples usuarios concurrentes.
+El corpus corresponde a documentación ficticia de Valle Claro.
+La suite automatizada mantiene tres pruebas omitidas.
 
 ## Siguiente paso
 
-Validar el contrato del modelo real de Gemini mediante
-credenciales válidas y una ejecución controlada de sus
-tres pruebas, sin utilizar el componente de respaldo.
+Completar la verificación integral del Gate 3 con Docker
+y ensayar la defensa conforme a las instrucciones de SkillNest.

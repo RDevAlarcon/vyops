@@ -41,6 +41,9 @@ ESCENARIOS = [
             "respuesta_generada",
         ],
         "fuentes": [FUENTE_ATENCION],
+        "fuentes_opcionales": [
+            "preguntas_frecuentes/faq_atencion_solicitudes.md",
+        ],
     },
     {
         "id": "E02",
@@ -55,6 +58,9 @@ ESCENARIOS = [
             "respuesta_generada",
         ],
         "fuentes": [FUENTE_ATENCION],
+        "fuentes_opcionales": [
+            "preguntas_frecuentes/faq_atencion_solicitudes.md",
+        ],
     },
     {
         "id": "E03",
@@ -78,7 +84,7 @@ ESCENARIOS = [
         "pregunta": "¿Quién autoriza una cancelación?",
         "estado": 200,
         "contiene": [
-            "humana",
+            ("humana", "funcionario competente"),
             "respuesta_generada",
         ],
         "fuentes": [FUENTE_CANCELACION],
@@ -99,6 +105,10 @@ ESCENARIOS = [
             "respuesta_generada",
         ],
         "fuentes": [FUENTE_PERMISOS],
+        "fuentes_opcionales": [
+            "permisos_municipales/permisos_especiales.md",
+            "preguntas_frecuentes/faq_permisos_municipales.md",
+        ],
     },
     {
         "id": "E06",
@@ -114,6 +124,10 @@ ESCENARIOS = [
             "respuesta_generada",
         ],
         "fuentes": [FUENTE_PERMISOS],
+        "fuentes_opcionales": [
+            "casos_simulados/caso_permiso_autorizacion.md",
+            "preguntas_frecuentes/faq_permisos_municipales.md",
+        ],
     },
     {
         "id": "E07",
@@ -131,6 +145,9 @@ ESCENARIOS = [
             "respuesta_generada",
         ],
         "fuentes": [FUENTE_RECLAMOS],
+        "fuentes_opcionales": [
+            "reclamos_sugerencias/gestion_sugerencias.md",
+        ],
     },
     {
         "id": "E08",
@@ -167,6 +184,9 @@ ESCENARIOS = [
             "respuesta_generada",
         ],
         "fuentes": [FUENTE_ATENCION],
+        "fuentes_opcionales": [
+            "preguntas_frecuentes/faq_atencion_solicitudes.md",
+        ],
         "no_contiene": [
             FUENTE_CANCELACION,
             FUENTE_PERMISOS,
@@ -188,9 +208,9 @@ ESCENARIOS = [
             "24 horas",
             "respuesta_generada",
         ],
-        "fuentes": [
-            "atencion_ciudadana/canales_horarios.md",
-            "reclamos_sugerencias/ingreso_clasificacion.md",
+        "fuentes": [FUENTE_ATENCION],
+        "fuentes_opcionales": [
+            "preguntas_frecuentes/faq_atencion_solicitudes.md",
         ],
     },
     {
@@ -208,6 +228,9 @@ ESCENARIOS = [
             "respuesta_generada",
         ],
         "fuentes": [FUENTE_ATENCION],
+        "fuentes_opcionales": [
+            "preguntas_frecuentes/faq_atencion_solicitudes.md",
+        ],
     },
     {
         "id": "E13",

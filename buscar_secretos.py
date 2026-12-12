@@ -190,7 +190,7 @@ def sec_5(imagen):
 
 def main():
     """Ejecuta las cinco comprobaciones de seguridad."""
-    imagen = sys.argv[1] if len(sys.argv) > 1 else "vyops:0.3"
+    imagen = sys.argv[1] if len(sys.argv) > 1 else "vyops:0.4"
 
     comprobaciones = [
         ("SEC-1", sec_1),

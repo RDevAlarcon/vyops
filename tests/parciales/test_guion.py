@@ -17,6 +17,7 @@ def test_el_guion_del_proyecto_cumple_las_reglas_baratas():
         m.identificadores,
         m.riesgos_mayores,
         m.diapositivas,
+        m.demo_coincide,
         m.pendientes_y_secretos,
     ):
         ok, evidencia = regla(TEXTO)
@@ -144,3 +145,51 @@ def test_una_marca_pendiente_falla():
 
     assert not ok
     assert "pendiente" in evidencia
+
+def test_un_paso_que_no_coincide_falla():
+    """Detecta un titulo diferente al del ensayo."""
+    alterado = TEXTO.replace(
+        "- PASO-1 Servicio vivo",
+        "- PASO-1 Servicio diferente",
+        1,
+    )
+
+    assert alterado != TEXTO
+
+    ok, evidencia = m.demo_coincide(alterado)
+
+    assert not ok
+    assert "PASO-1" in evidencia
+
+
+def test_un_paso_de_menos_falla():
+    """Detecta un escenario eliminado del guion."""
+    alterado = TEXTO.replace(
+        "- PASO-7 Una falla honesta sin modelo\n",
+        "",
+        1,
+    )
+
+    assert alterado != TEXTO
+
+    ok, evidencia = m.demo_coincide(alterado)
+
+    assert not ok
+    assert "6 pasos" in evidencia
+
+
+def test_un_guion_sin_pasos_falla():
+    """Impide aprobar un guion sin escenarios declarados."""
+    alterado = re.sub(
+        r"^- PASO-\d+ .+\n",
+        "",
+        TEXTO,
+        flags=re.M,
+    )
+
+    assert alterado != TEXTO
+
+    ok, evidencia = m.demo_coincide(alterado)
+
+    assert not ok
+    assert "no lista pasos" in evidencia

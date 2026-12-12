@@ -58,7 +58,7 @@ y sanitizacion de datos (D-11).
 La referencia de la API se genera mediante 12 ejemplos
 ejecutables (D-12).
 
-Actualmente hay 593 pruebas aprobadas.
+Actualmente hay 626 pruebas aprobadas.
 
 La persistencia del indice dentro de los contenedores
 requiere validacion adicional.
@@ -106,6 +106,18 @@ para una operacion municipal real. Su aceptacion
 se limita al alcance academico.
 
 ## 4. Demo (2 min)
+
+### Ensayo automatizado con proveedores simulados
+
+- PASO-1 Servicio vivo
+- PASO-2 Una respuesta con su fuente
+- PASO-3 Una regla municipal
+- PASO-4 Un error uniforme
+- PASO-5 Un ataque rechazado
+- PASO-6 Una limitacion a la vista
+- PASO-7 Una falla honesta sin modelo
+
+### Alternativa de entrega: video con Gemini real
 
 - Mostrar el arranque y estado del servicio.
 - Consultar el horario municipal de los viernes.
